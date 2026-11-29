@@ -1,0 +1,13 @@
+{
+  "name": "@lap/core",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/types.ts",
+    "./geometry": "./src/geometry.ts",
+    "./acoustics": "./src/acoustics.ts"
+  },
+  "dependencies": {
+    "zod": "^3.25.0"
+  }
+}

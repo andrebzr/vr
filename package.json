@@ -1,0 +1,25 @@
+{
+  "name": "line-array-predictor",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "pnpm --filter @lap/web dev",
+    "test": "vitest run",
+    "lint": "eslint .",
+    "build": "tsc --noEmit && pnpm --filter @lap/web build",
+    "tauri": "pnpm --filter @lap/desktop exec tauri"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.0.0",
+    "@tauri-apps/cli": "^2.0.0",
+    "@types/node": "^22.20.7",
+    "@types/react": "^18.3.0",
+    "@types/react-dom": "^18.3.0",
+    "eslint": "^9.0.0",
+    "prettier": "^3.5.0",
+    "typescript": "~5.8.3",
+    "typescript-eslint": "^8.32.0",
+    "vite": "^6.3.5",
+    "vitest": "^3.1.3"
+  }
+}

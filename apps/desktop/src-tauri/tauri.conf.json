@@ -1,0 +1,20 @@
+{
+  "productName": "Line Array Predictor",
+  "version": "0.1.0",
+  "identifier": "com.lap.predictor",
+  "build": {
+    "beforeDevCommand": "pnpm --filter @lap/web dev",
+    "devUrl": "http://127.0.0.1:5173",
+    "beforeBuildCommand": "pnpm --filter @lap/web build",
+    "frontendDist": "../../web/dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Line Array Predictor",
+        "width": 1200,
+        "height": 800
+      }
+    ]
+  }
+}
