@@ -933,3 +933,110 @@
     break-inside: avoid;
   }
 }
+
+/* Optimizer panel */
+.optimize-note {
+  color: var(--text-dim);
+  font-size: 0.85rem;
+}
+.optimize-advanced {
+  margin: 0.5rem 0;
+}
+.optimize-advanced label {
+  display: block;
+  margin-top: 0.4rem;
+}
+.optimize-progress {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.optimize-progress span {
+  font-family: var(--font-mono);
+}
+.optimize-result {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.5rem 0;
+}
+.optimize-result th,
+.optimize-result td {
+  border-bottom: 1px solid var(--border);
+  padding: 0.25rem 0.5rem;
+  text-align: right;
+}
+.optimize-result th[scope='row'] {
+  text-align: left;
+  color: var(--text-dim);
+  font-weight: 500;
+}
+.optimize-result td {
+  font-family: var(--font-mono);
+}
+
+/* Splay table next to the drawing */
+.splay-editor {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) 2fr;
+  gap: 0.75rem;
+  align-items: start;
+}
+.splay-scene {
+  min-height: 320px;
+}
+.splay-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+.splay-table th,
+.splay-table td {
+  padding: 0.25rem 0.5rem;
+  border-bottom: 1px solid var(--border);
+  text-align: right;
+}
+.splay-table td:first-child,
+.splay-table th:first-child {
+  text-align: left;
+}
+.splay-table td {
+  font-family: var(--font-mono);
+}
+.splay-table tbody tr {
+  cursor: pointer;
+}
+.splay-table tbody tr.selected {
+  background: var(--nav-active);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.splay-table td.warn {
+  color: var(--warn);
+}
+.splay-value {
+  display: inline-block;
+  min-width: 3ch;
+  padding: 0 0.25rem;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius);
+  background: var(--input);
+}
+.splay-value:focus-visible {
+  outline: 2px solid var(--accent);
+}
+.splay-fixed {
+  color: var(--text-dim);
+}
+.hint {
+  color: var(--text-dim);
+  font-size: 0.8rem;
+}
+@media (max-width: 1100px) {
+  .splay-editor {
+    grid-template-columns: 1fr;
+  }
+}
+
+.optimize .warn {
+  color: var(--warn);
+  font-size: 0.85rem;
+}

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type MouseEvent } from 'react';
 import type { Project } from '@lap/db';
 import { geometry, transverseCenters, listeners } from '@lap/core/geometry';
 
@@ -6,12 +6,19 @@ export function Scene({
   project,
   perspective,
   levels,
+  selected = null,
+  onSelect,
 }: {
   project: Project;
   perspective: boolean;
   levels?: Float64Array;
+  /** Index of the highlighted box (shared with the splay table). */
+  selected?: number | null;
+  onSelect?: (index: number | null) => void;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  // Screen polygons of the boxes in the side view, for click hit-testing.
+  const shapes = useRef<(readonly [number, number])[][]>([]);
   useEffect(() => {
     const canvas = ref.current,
       ctx = canvas?.getContext('2d');
@@ -184,7 +191,9 @@ export function Scene({
           );
           ctx.setLineDash([]);
         }
-        for (const b of boxes) {
+        if (!perspective) shapes.current = [];
+        for (const [bi, b] of boxes.entries()) {
+          const isSelected = bi === selected;
           const corners = perspective
             ? [
                 xy(b.top.x, b.top.y, z - model.widthM / 2),
@@ -198,7 +207,8 @@ export function Scene({
                 xy(b.rearBottom.x, b.rearBottom.y),
                 xy(b.bottom.x, b.bottom.y),
               ];
-          ctx.fillStyle = color(b.belowFloor ? '--bad' : '--scene-cabinet');
+          if (!perspective) shapes.current.push(corners);
+          ctx.fillStyle = color(b.belowFloor ? '--bad' : isSelected ? '--accent' : '--scene-cabinet');
           ctx.beginPath();
           ctx.moveTo(...corners[0]);
           corners.slice(1).forEach((p) => ctx.lineTo(...p));
@@ -232,8 +242,8 @@ export function Scene({
             line(
               xy(b.center.x, b.center.y),
               xy(b.center.x + reach * b.aim.x, b.center.y + reach * b.aim.y),
-              color('--scene-axis'),
-              0.75,
+              color(isSelected ? '--accent' : '--scene-axis'),
+              isSelected ? 2 : 0.75,
             );
             ctx.restore();
           }
@@ -285,10 +295,30 @@ export function Scene({
       observer.disconnect();
       window.removeEventListener('beforeprint', draw);
     };
-  }, [project, perspective, levels]);
+  }, [project, perspective, levels, selected]);
+  const pick = (event: MouseEvent<HTMLCanvasElement>) => {
+    if (!onSelect || perspective) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    const x = event.clientX - rect.left,
+      y = event.clientY - rect.top;
+    // Ray casting point-in-polygon on the drawn box outlines.
+    const inside = (poly: (readonly [number, number])[]) => {
+      let hit = false;
+      for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+        const [xi, yi] = poly[i],
+          [xj, yj] = poly[j];
+        if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) hit = !hit;
+      }
+      return hit;
+    };
+    const index = shapes.current.findIndex(inside);
+    onSelect(index >= 0 ? index : null);
+  };
   return (
     <canvas
       ref={ref}
+      onClick={pick}
+      style={onSelect && !perspective ? { cursor: 'pointer' } : undefined}
       aria-label={
         perspective ? 'Perspectiva dos arrays' : 'Vista lateral da plateia'
       }

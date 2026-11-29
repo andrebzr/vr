@@ -55,3 +55,25 @@ A interface web e o desktop compartilham os componentes de React e os tokens de 
 - **Resultado.** Os 5 casos passam com as tolerâncias do `cases.json`. O teste voltou a ser estrito, sem desvios tolerados.
 - **Interpolação da fase (revisão física).** O arquivo compacto guarda a fase residual (envolta) e um atraso τ por ângulo. Para cada um dos dois ângulos vizinhos da grade, a fase total é formada primeiro na frequência pedida: residual interpolada em log f, menos 2π·f·τ daquele ângulo. A conta é exata porque τ não depende de f. Só depois o resultado é interpolado no ângulo. τ nunca é interpolado sozinho, porque salta até ±200 µs entre ângulos vizinhos enquanto a fase total continua suave. Passos de fase de até 90° são desembrulhados localmente. Acima disso, o motor interpola o fasor (Re/Im). Acima de ~14 kHz a amostragem de 1° fica no limite.
 - **Forma das polares.** Cada polar ganha um RMS ponto a ponto até −10 dB do pico, só informativo: 0,14, 0,78 e 1,28 dB a 1, 4 e 8 kHz. O `cases.json` só define tolerância para o pico e para a largura, e 1 dB fica como tolerância candidata até o EASE ou o arquivo de casos definirem uma.
+
+## 29/11/2026 — Otimizador de um clique e edição junto ao desenho
+
+- **Busca.** O otimizador parte de três chutes determinísticos:
+  1. zonas geométricas de energia igual, com o topo mirando o fim e a base mirando o início;
+  2. zonas lineares;
+  3. splay constante.
+  Cada chute é projetado nos ângulos permitidos (1° a 8°, SPEC §1). Depois vem a busca local: cada splay ±1 passo, a cauda inteira ±1 passo e o bumper ±0,5°. A busca se repete até uma passada inteira não melhorar nada, e fica o melhor dos três resultados. A altura do bumper fica fixa durante a busca, na maior altura mínima entre as formas extremas e nunca abaixo da do usuário. Por isso o segundo clique devolve o mesmo resultado.
+- **Custo.** É a soma de três termos:
+  - RMS em banda larga mais RMS em 1–8 kHz, no modo de excitação do projeto, contra o alvo frente–fundo;
+  - 0,5 × o excesso médio acima de (média da plateia − 6 dB) em pontos do palco e de 3 a 9 m acima do fim da plateia;
+  - com "Ângulos coerentes", 10 × os graus de mira fora da plateia.
+- **Coerência (padrão ligada).** O splay nunca diminui de cima para baixo (num empilhamento, a ordem é do topo para o piso) e há no máximo 3° entre junções vizinhas. Essas duas regras são rígidas. A mira dentro da plateia é penalizada pelo custo.
+- **Inclinação do bumper.** A VR210FULL não tem faixa de inclinação cadastrada. Por isso a busca usa −15° a +15° em passos de 0,5° e avisa para confirmar com o fabricante. É possível desligar isso em "Avançado".
+- **Observação.** No caso de 12 VR210FULL com plateia de 5 a 50 m, as regras de coerência custam uniformidade. O ótimo livre (tilt 3°, salto de 1° para 7°, caixas de cima mirando acima do fim) dá 0,6 dB de RMS em 1–8 kHz, e o coerente dá 3,5 dB.
+- **Zonas.** A tabela de splay mostra a zona de cada caixa, seguindo o contrato de "Zona (m)" acima (`coverageZones`).
+- **Revisão física do otimizador (29/11/2026).**
+  - **Vazamento.** Passa a ser medido em 1–8 kHz, com peso 1 e pontos de 2 a 10 m acima do fim da plateia. No grave o vazamento é quase omnidirecional e quase não depende do splay.
+  - **Empilhamento no chão.** O chute inicial usa a mira da caixa do piso.
+  - **Zonas.** Usam o segmento de plateia mais próximo.
+  - **Bumper.** Aparece um aviso quando o bumper sobe.
+  - **Ponto em aberto.** A regra "nenhuma caixa acima do fim" foi pedida pelo usuário e é a principal causa da perda de uniformidade (J e salto ≤ 3° custam só 0,15 dB). Em campo próximo, a seção de cima mira na média das suas miras, e o revisor sugere tolerar a caixa de cima até 2° a 3° acima do fim. A regra não foi alterada.

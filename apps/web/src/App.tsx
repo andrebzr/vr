@@ -46,6 +46,7 @@ import { ModelForm } from './ModelForm';
 import { legacyVr210Id } from './vr210full';
 import { Spectrum } from './Spectrum';
 import { Optimize } from './Optimize';
+import { SplayTable } from './SplayTable';
 import { Validation } from './Validation';
 import { validationModel } from './referenceValidation';
 import { describeCalculation, guardTrim } from './arrayGuard';
@@ -129,6 +130,8 @@ export function App() {
   const [storedDraft, setStoredDraft] = useState<ModelDraft>();
   const [predictionError, setPredictionError] = useState('');
   const [trimNotice, setTrimNotice] = useState<string | null>(null);
+  // Box highlighted in the splay table and the side view (index from the top).
+  const [selectedBox, setSelectedBox] = useState<number | null>(null);
   const { model, array, venue, layout, calculation } = project;
   const ground = array.mounting === 'ground';
   /** Every array/model change goes through the bumper lock (minimum trim). */
@@ -906,29 +909,26 @@ export function App() {
                   {rigPanel}
                 </div>
                 <Panel title="Ângulos entre caixas" icon={SlidersHorizontal}>
-                  <div className="angles">
-                    {array.splayDeg.map((angle, i) => (
-                      <label key={i}>
-                        {i + 1}–{i + 2}
-                        <select
-                          value={angle}
-                          onChange={(e) =>
-                            updateArray({
-                              splayDeg: array.splayDeg.map((v, n) =>
-                                i === n ? Number(e.target.value) : v,
-                              ),
-                            })
-                          }
-                        >
-                          {model.allowedSplayDeg.map((v) => (
-                            <option key={v} value={v}>
-                              {v}°
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                    ))}
+                  <div className="splay-editor">
+                    <SplayTable
+                      project={project}
+                      selected={selectedBox}
+                      onSelect={setSelectedBox}
+                      onChange={(splayDeg) => updateArray({ splayDeg })}
+                    />
+                    <div className="scene-stage splay-scene">
+                      <Scene
+                        project={project}
+                        perspective={false}
+                        levels={levels}
+                        selected={selectedBox}
+                        onSelect={setSelectedBox}
+                      />
+                    </div>
                   </div>
+                  <p className="hint">
+                    Clique numa linha ou numa caixa do desenho. Use ↑ ↓ ou a roda do mouse para mudar o ângulo.
+                  </p>
                 </Panel>
                 <div className="detail-block">
                   <Optimize project={project} apply={applyOptimized} />

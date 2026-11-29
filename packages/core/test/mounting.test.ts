@@ -72,7 +72,7 @@ describe('montagem suspensa', () => {
     expect(minimumTrimHeight(model, array(12))).toBeGreaterThan(straight);
     expect(curved).toBeLessThan(straight);
   });
-  test('o otimizador respeita a altura mínima', () => {
+  test('o otimizador respeita a altura mínima', { timeout: 60_000 }, () => {
     const initial: ArrayConfig = {
       modelId: generic.id,
       boxCount: 8,
@@ -81,7 +81,7 @@ describe('montagem suspensa', () => {
       bumperTiltDeg: 0,
       splayDeg: Array(7).fill(1),
     };
-    const { config } = optimize(generic, initial, venue, 1000, 4000, 0, false, () => {});
+    const { config } = optimize(generic, initial, venue);
     expect(config.trimHeightM).toBeGreaterThanOrEqual(minimumTrimHeight(generic, config));
     expect(mountingError(generic, config)).toBeNull();
   });

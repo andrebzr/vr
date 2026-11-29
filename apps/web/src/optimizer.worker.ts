@@ -3,28 +3,18 @@ import type { Project } from '@lap/db';
 self.onmessage = ({
   data,
 }: {
-  data: {
-    project: Project;
-    low: number;
-    high: number;
-    slope: number;
-    jShape: boolean;
-  };
+  data: { project: Project; coherent: boolean; slope: number; optimizeTilt: boolean };
 }) => {
   try {
-    const { project: p, low, high, slope, jShape } = data;
+    const { project: p, coherent, slope, optimizeTilt } = data;
     self.postMessage({
-      result: optimize(
-        p.model,
-        p.array,
-        p.venue,
-        low,
-        high,
+      result: optimize(p.model, p.array, p.venue, {
+        coherent,
         slope,
-        jShape,
-        (progress) => self.postMessage({ progress }),
-        p.calculation,
-      ),
+        optimizeTilt,
+        calc: p.calculation,
+        progress: (progress: number) => self.postMessage({ progress }),
+      }),
     });
   } catch (e) {
     self.postMessage({ error: String(e) });

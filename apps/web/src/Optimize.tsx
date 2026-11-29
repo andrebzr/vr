@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Project } from '@lap/db';
-import type { optimize } from '@lap/core/optimizer';
+import type { optimize, OptimizeScore } from '@lap/core/optimizer';
+
+type Result = ReturnType<typeof optimize>;
+const db = (v: number) => v.toFixed(1).replace('.', ',');
+
+/** One click: the core search converges (3 starts, local search until no improvement). */
 export function Optimize({
   project,
   apply,
@@ -9,17 +14,17 @@ export function Optimize({
   apply: (config: Project['array']) => void;
 }) {
   const active = useRef<Worker | null>(null);
-  const [range, setRange] = useState([1000, 8000]),
+  const [coherent, setCoherent] = useState(true),
     [slope, setSlope] = useState(0),
-    [jShape, setJShape] = useState(false),
+    [optimizeTilt, setOptimizeTilt] = useState(true),
     [progress, setProgress] = useState<number | null>(null);
-  const [result, setResult] = useState<ReturnType<typeof optimize>>(),
+  const [result, setResult] = useState<Result>(),
     [error, setError] = useState('');
   useEffect(() => {
     setResult(undefined);
     setProgress(null);
     return () => active.current?.terminate();
-  }, [project, range, slope, jShape]);
+  }, [project, coherent, slope, optimizeTilt]);
   function stop() {
     active.current?.terminate();
     active.current = null;
@@ -30,10 +35,7 @@ export function Optimize({
     setProgress(0);
     setResult(undefined);
     setError('');
-    const worker = new Worker(
-      new URL('./optimizer.worker.ts', import.meta.url),
-      { type: 'module' },
-    );
+    const worker = new Worker(new URL('./optimizer.worker.ts', import.meta.url), { type: 'module' });
     active.current = worker;
     worker.onmessage = ({ data }) => {
       if (data.progress !== undefined) setProgress(data.progress);
@@ -47,73 +49,88 @@ export function Optimize({
       stop();
       setError(e.message);
     };
-    worker.postMessage({
-      project,
-      low: range[0],
-      high: range[1],
-      slope,
-      jShape,
-    });
+    worker.postMessage({ project, coherent, slope, optimizeTilt });
   }
+  const rows: [string, (s: OptimizeScore) => string][] = [
+    ['Frente–fundo, banda larga (dB)', (s) => db(s.broadband.spread)],
+    ['Frente–fundo, 1–8 kHz (dB)', (s) => db(s.hf.spread)],
+    ['Erro RMS, banda larga (dB)', (s) => db(s.broadband.rms)],
+    ['Erro RMS, 1–8 kHz (dB)', (s) => db(s.hf.rms)],
+    ['Excesso fora da plateia (dB)', (s) => db(s.outside)],
+  ];
   return (
-    <section>
+    <section className="optimize">
       <h2>Otimizar ângulos</h2>
-      <div className="tools">
-        {range.map((f, i) => (
-          <label key={i}>
-            {i ? 'Até ' : 'De '}
-            <select
-              value={f}
-              onChange={(e) =>
-                setRange(
-                  range.map((v, k) => (i === k ? Number(e.target.value) : v)),
-                )
-              }
-            >
-              {[...new Set([...project.model.bands.map((b) => b.freqHz), f])]
-                .sort((a, b) => a - b)
-                .map((v) => (
-                  <option key={v} value={v}>
-                    {v} Hz
-                  </option>
-                ))}
-            </select>
-          </label>
-        ))}
+      <p className="optimize-note">
+        Uniformidade em banda larga e em 1–8 kHz, no modo de excitação atual, com penalidade para o palco e acima do fim
+        da plateia. Um clique já entrega o resultado final.
+      </p>
+      <details className="optimize-advanced">
+        <summary>Avançado</summary>
+        <label>
+          <input type="checkbox" checked={coherent} onChange={(e) => setCoherent(e.target.checked)} /> Ângulos coerentes
+          (curva em J, salto máximo de 3°, mira dentro da plateia)
+        </label>
+        <label>
+          <input type="checkbox" checked={optimizeTilt} onChange={(e) => setOptimizeTilt(e.target.checked)} /> Otimizar
+          a inclinação do bumper
+        </label>
         <label>
           Alvo frente–fundo (dB){' '}
-          <input
-            type="number"
-            value={slope}
-            onChange={(e) => setSlope(Number(e.target.value))}
-          />
+          <input type="number" step={0.5} value={slope} onChange={(e) => setSlope(Number(e.target.value))} />
         </label>
-        <label>
-          <input
-            type="checkbox"
-            checked={jShape}
-            onChange={(e) => setJShape(e.target.checked)}
-          />{' '}
-          Curva em J
-        </label>
-      </div>
+      </details>
       {progress === null ? (
-        <button disabled={range[0] > range[1]} onClick={start}>
-          Otimizar
+        <button className="primary" onClick={start}>
+          Otimizar ângulos
         </button>
       ) : (
-        <>
-          <progress max={100} value={progress} />
+        <div className="optimize-progress">
+          <progress max={100} value={progress} aria-label="Progresso da otimização" />
+          <span>{progress}%</span>
           <button onClick={stop}>Cancelar</button>
-        </>
+        </div>
       )}
       {error && <p role="alert">{error}</p>}
       {result && (
-        <p>
-          Erro RMS de {result.before.rms.toFixed(2)} para{' '}
-          {result.after.rms.toFixed(2)} dB.{' '}
-          <button onClick={() => apply(result.config)}>Aplicar ângulos</button>
-        </p>
+        <>
+          <table className="optimize-result">
+            <thead>
+              <tr>
+                <th></th>
+                <th>Antes</th>
+                <th>Depois</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map(([label, value]) => (
+                <tr key={label}>
+                  <th scope="row">{label}</th>
+                  <td>{value(result.before)}</td>
+                  <td>{value(result.after)}</td>
+                </tr>
+              ))}
+              <tr>
+                <th scope="row">Inclinação do bumper (°)</th>
+                <td>{db(project.array.bumperTiltDeg)}</td>
+                <td>{db(result.config.bumperTiltDeg)}</td>
+              </tr>
+              <tr>
+                <th scope="row">Ângulos (°)</th>
+                <td>{project.array.splayDeg.join(' · ')}</td>
+                <td>{result.config.splayDeg.join(' · ')}</td>
+              </tr>
+            </tbody>
+          </table>
+          {result.warnings.map((w) => (
+            <p key={w} className="warn" role="status">
+              {w}
+            </p>
+          ))}
+          <button className="primary" onClick={() => apply(result.config)}>
+            Aplicar
+          </button>
+        </>
       )}
     </section>
   );
