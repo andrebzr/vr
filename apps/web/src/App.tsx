@@ -27,7 +27,7 @@ import { NumberField as Field } from './components/NumberField';
 import { wrap, releaseProxy } from 'comlink';
 import type { CoverageWorker } from './worker';
 import { DistancePlot } from './DistancePlot';
-import { create } from 'zustand';
+import { useProject } from './projectStore';
 import { useEffect, useState } from 'react';
 import { db, projectSchema, type Project, type ModelDraft } from '@lap/db';
 import {
@@ -36,7 +36,6 @@ import {
   minimumTrimHeight,
   FLOOR_CLEARANCE_M,
 } from '@lap/core/geometry';
-import { defaultCalculation } from '@lap/core/acoustics';
 import { type CalculationOptions, type SpeakerModel } from '@lap/core';
 import { generic } from '../../../packages/core/test/fixtures/generic';
 import { Viewport } from './Viewport';
@@ -79,30 +78,6 @@ const sourceHints: Record<CalculationOptions['sourceMode'], string> = {
     'Cada caixa vira várias fontes ao longo da face: campo próximo mais fiel.',
 };
 
-const demo = (): Project => ({
-  id: crypto.randomUUID(),
-  name: 'Projeto de demonstração',
-  model: generic,
-  layout: { mode: 'lr', spacingM: 12 },
-  array: {
-    modelId: generic.id,
-    boxCount: 12,
-    trimHeightM: 9,
-    positionX: 0,
-    bumperTiltDeg: 4,
-    splayDeg: Array(11).fill(2),
-    mounting: 'flown',
-  },
-  calculation: { ...defaultCalculation },
-  venue: {
-    name: 'Plateia',
-    temperatureC: 20,
-    humidityPct: 50,
-    listenerHeightM: 1.2,
-    stageFrontX: 0,
-    audience: [{ startX: 10, endX: 60, startY: 0, endY: 0 }],
-  },
-});
 function download(name: string, value: unknown) {
   const url = URL.createObjectURL(
     new Blob([JSON.stringify(value, null, 2)], { type: 'application/json' }),
@@ -113,14 +88,9 @@ function download(name: string, value: unknown) {
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-const useProject = create<{
-  project: Project;
-  setProject: (p: Project) => void;
-}>((set) => ({ project: demo(), setProject: (project) => set({ project }) }));
 export function App() {
-  const { project, setProject } = useProject();
-  const [perspective, setPerspective] = useState(true),
-    [frequency, setFrequency] = useState(1000);
+  const { project, setProject, frequency, setFrequency, metric } = useProject();
+  const [perspective, setPerspective] = useState(true);
   const [levels, setLevels] = useState<Float64Array>(),
     [notice, message] = useState(''),
     [projects, setProjects] = useState<Project[]>([]),
@@ -356,6 +326,41 @@ export function App() {
       </details>
     </Panel>
   );
+  const boxCountField = (
+    <Field
+      label="Caixas por array"
+      commitOnBlur
+      min={1}
+      max={model.maxBoxesPerArray}
+      step={1}
+      value={array.boxCount}
+      onChange={(boxCount) =>
+        updateArray({
+          boxCount,
+          splayDeg: Array.from(
+            { length: boxCount - 1 },
+            (_, i) => array.splayDeg[i] ?? model.allowedSplayDeg[0],
+          ),
+        })
+      }
+    />
+  );
+  const mountingField = (
+    <label className="field">
+      Montagem
+      <select
+        value={ground ? 'ground' : 'flown'}
+        onChange={(e) =>
+          updateArray({
+            mounting: e.target.value === 'ground' ? 'ground' : 'flown',
+          })
+        }
+      >
+        <option value="flown">Suspenso</option>
+        <option value="ground">Empilhado no chão</option>
+      </select>
+    </label>
+  );
   const systemPanel = (
     <Panel title="Sistema" icon={Speaker}>
       <label className="field">
@@ -378,6 +383,12 @@ export function App() {
         </select>
       </label>
 
+      {boxCountField}
+      {mountingField}
+      <div className="data-row">
+        <span>Subwoofer</span>
+        <span className="pending">Em breve</span>
+      </div>
       <button className="wide-action" onClick={() => openLibrary(false)}>
         <Settings2 size={15} />
         Configurar caixa
@@ -469,13 +480,19 @@ export function App() {
       <small id="sources-hint" className="field-hint">
         {sourceHints[calculation.sourceMode]}
       </small>
+      {['Vento', 'Terreno'].map((label) => (
+        <div key={label} className="data-row">
+          <span>{label}</span>
+          <span className="pending">Em breve</span>
+        </div>
+      ))}
     </Panel>
   );
   const bandPanel = (
     <Panel title="Frequência / Métrica" icon={AudioLines}>
       <div className="data-row">
         <span>Métrica</span>
-        <strong>SPL (dB)</strong>
+        <strong>{{ spl: 'SPL (dB)' }[metric]}</strong>
       </div>
       <label className="field">
         Frequência
@@ -495,39 +512,18 @@ export function App() {
       </label>
     </Panel>
   );
+  const splayTable = (
+    <SplayTable
+      project={project}
+      selected={selectedBox}
+      onSelect={setSelectedBox}
+      onChange={(splayDeg) => updateArray({ splayDeg })}
+    />
+  );
   const arrayPanel = (
     <Panel title="Array" icon={Boxes}>
-      <Field
-        label="Caixas por array"
-        commitOnBlur
-        min={1}
-        max={model.maxBoxesPerArray}
-        step={1}
-        value={array.boxCount}
-        onChange={(boxCount) =>
-          updateArray({
-            boxCount,
-            splayDeg: Array.from(
-              { length: boxCount - 1 },
-              (_, i) => array.splayDeg[i] ?? model.allowedSplayDeg[0],
-            ),
-          })
-        }
-      />
-      <label className="field">
-        Montagem
-        <select
-          value={ground ? 'ground' : 'flown'}
-          onChange={(e) =>
-            updateArray({
-              mounting: e.target.value === 'ground' ? 'ground' : 'flown',
-            })
-          }
-        >
-          <option value="flown">Suspenso</option>
-          <option value="ground">Empilhado no chão</option>
-        </select>
-      </label>
+      {boxCountField}
+      {page === 'array' && mountingField}
       {ground ? (
         <>
           <div className="data-row">
@@ -600,9 +596,10 @@ export function App() {
       )}
 
       {page === 'maps' && (
-        <button className="text-action" onClick={() => navigate('array')}>
-          Editar ângulos <ChevronRight size={14} />
-        </button>
+        <>
+          <Optimize compact project={project} apply={applyOptimized} />
+          {splayTable}
+        </>
       )}
     </Panel>
   );
@@ -681,12 +678,6 @@ export function App() {
             {bandPanel}
             {arrayPanel}
             {rigPanel}
-            <Panel title="Subwoofers" icon={Box}>
-              <div className="data-row">
-                <span>Configuração</span>
-                <span className="pending">Em breve</span>
-              </div>
-            </Panel>
           </>
         }
         footer={
@@ -777,6 +768,8 @@ export function App() {
                   project={project}
                   perspective={perspective}
                   levels={levels}
+                  selected={selectedBox}
+                  onSelect={setSelectedBox}
                 />
               </Viewport>
             </section>
@@ -791,6 +784,8 @@ export function App() {
                     project={project}
                     perspective={!perspective}
                     levels={levels}
+                    selected={selectedBox}
+                    onSelect={setSelectedBox}
                   />
                 </div>
               </Panel>
@@ -910,12 +905,7 @@ export function App() {
                 </div>
                 <Panel title="Ângulos entre caixas" icon={SlidersHorizontal}>
                   <div className="splay-editor">
-                    <SplayTable
-                      project={project}
-                      selected={selectedBox}
-                      onSelect={setSelectedBox}
-                      onChange={(splayDeg) => updateArray({ splayDeg })}
-                    />
+                    {splayTable}
                     <div className="scene-stage splay-scene">
                       <Scene
                         project={project}
@@ -927,7 +917,8 @@ export function App() {
                     </div>
                   </div>
                   <p className="hint">
-                    Clique numa linha ou numa caixa do desenho. Use ↑ ↓ ou a roda do mouse para mudar o ângulo.
+                    Clique numa linha ou numa caixa do desenho. Use ↑ ↓ ou a
+                    roda do mouse para mudar o ângulo.
                   </p>
                 </Panel>
                 <div className="detail-block">

@@ -9,7 +9,9 @@ const db = (v: number) => v.toFixed(1).replace('.', ',');
 export function Optimize({
   project,
   apply,
+  compact = false,
 }: {
+  compact?: boolean;
   project: Project;
   apply: (config: Project['array']) => void;
 }) {
@@ -68,6 +70,7 @@ export function Optimize({
   ];
   return (
     <section className="optimize">
+      {!compact && <>
       <h2>Otimizar ângulos</h2>
       <p className="optimize-note">
         Uniformidade em banda larga e em 1–8 kHz, no modo de excitação atual, com penalidade para o palco e acima do fim
@@ -114,6 +117,7 @@ export function Optimize({
           <input type="number" step={0.5} value={slope} onChange={(e) => setSlope(Number(e.target.value))} />
         </label>
       </details>
+      </>}
       {progress === null ? (
         <button className="primary" onClick={start}>
           Otimizar ângulos
