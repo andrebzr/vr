@@ -87,7 +87,7 @@ export function Report({
               validation.report.passed +
               '/' +
               validation.report.total +
-              ' casos (referência: ' +
+              ' casos com VR210FULL v' + validation.report.modelVersion + ' (referência: ' +
               validation.report.source +
               ') · versão do motor ' +
               validation.report.engineVersion +

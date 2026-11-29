@@ -46,12 +46,18 @@ export class Library extends Dexie {
       const models = tx.table<SpeakerModel, string>('speakerModels');
       const current = await models.get(model.id);
       if (!current || current.version < model.version) await models.put(model);
+      // A user edit bumps the version (prior + 1), so an edited v4 may already be at 5 without
+      // the factory directivity: add it and keep the user's other edits.
+      else if (model.directivity && !current.directivity)
+        await models.put({ ...current, directivity: model.directivity, version: current.version + 1 });
       await models.delete(legacyVr210Id);
       // Projects keep their embedded model/version so old calculations remain reproducible.
     };
     this.version(3).stores({}).upgrade(seedVr210);
     // v4 of the VR210FULL (VR210FULL_v2.gll): sensitivity +7.78 dB and max input voltage.
     this.version(4).stores({}).upgrade(seedVr210);
+    // v5 of the VR210FULL: complex vertical directivity at 1° with phase.
+    this.version(5).stores({}).upgrade(seedVr210);
     this.on('populate', tx => tx.table('speakerModels').add(vr210Full()));
   }
   async saveModel(input: unknown) {

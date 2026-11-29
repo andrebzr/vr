@@ -1,4 +1,4 @@
-import type { BandData, PolarPoint } from '@lap/core';
+import { directivitySchema, type BandData, type Directivity, type PolarPoint } from '@lap/core';
 
 function table(text: string) {
   const rows = text
@@ -79,4 +79,57 @@ export function importMeasurements(
       return { freqHz, responseDb, phaseDeg, verticalPolar };
     })
     .sort((a, b) => a.freqHz - b.freqHz);
+}
+
+/**
+ * Imports the narrow (vertical) plane of a GLL directivity export:
+ * `plane,freqHz,angleDeg,levelDb,phaseDeg` with level and wrapped phase relative to the axis,
+ * angles 0..180 (quadrant symmetry). Rows of other planes are ignored.
+ */
+export function importDirectivity(
+  csv: string,
+  { source, phase = true }: { source?: string; phase?: boolean } = {},
+): Directivity {
+  const rows = csv.trim().replace(/^\uFEFF/, '').split(/\r?\n/);
+  if (rows[0].trim() !== 'plane,freqHz,angleDeg,levelDb,phaseDeg')
+    throw new Error('Linha 1: esperado plane,freqHz,angleDeg,levelDb,phaseDeg.');
+  const byFreq = new Map<number, Map<number, [number, number]>>();
+  rows.slice(1).forEach((row, i) => {
+    const cells = row.split(',').map((cell) => cell.trim());
+    if (cells.length !== 5) throw new Error(`Linha ${i + 2}: quantidade de campos incorreta.`);
+    if (cells[0] !== 'V') return;
+    const [freqHz, angleDeg, levelDb, phaseDeg] = cells.slice(1).map(Number);
+    [freqHz, angleDeg, levelDb, phaseDeg].forEach((v, j) => {
+      if (!Number.isFinite(v)) throw new Error(`Linha ${i + 2}, coluna ${j + 2}: número inválido.`);
+    });
+    if (freqHz <= 0) throw new Error(`Linha ${i + 2}, coluna 2: frequência inválida.`);
+    if (angleDeg < 0 || angleDeg > 180) throw new Error(`Linha ${i + 2}, coluna 3: ângulo fora de 0..180.`);
+    let angles = byFreq.get(freqHz);
+    if (!angles) byFreq.set(freqHz, (angles = new Map()));
+    if (angles.has(angleDeg)) throw new Error(`Linha ${i + 2}: ângulo ${angleDeg}° repetido em ${freqHz} Hz.`);
+    angles.set(angleDeg, [levelDb, phaseDeg]);
+  });
+  const freqHz = [...byFreq.keys()].sort((a, b) => a - b);
+  if (freqHz.length < 2) throw new Error('Plano vertical sem frequências suficientes.');
+  const angleDeg = [...byFreq.get(freqHz[0])!.keys()].sort((a, b) => a - b);
+  for (const f of freqHz)
+    if (byFreq.get(f)!.size !== angleDeg.length)
+      throw new Error(`Grade de ângulos diferente em ${f} Hz.`);
+  const rowsFor = (pick: 0 | 1) =>
+    freqHz.map((f) =>
+      angleDeg.map((a) => {
+        const value = byFreq.get(f)!.get(a);
+        if (!value) throw new Error(`Falta o ângulo ${a}° em ${f} Hz.`);
+        return value[pick];
+      }),
+    );
+  return directivitySchema.parse({
+    plane: 'vertical',
+    symmetric: true,
+    freqHz,
+    angleDeg,
+    levelDb: rowsFor(0),
+    phaseDeg: phase ? rowsFor(1) : undefined,
+    source,
+  });
 }

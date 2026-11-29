@@ -1,8 +1,9 @@
-import type { ArrayConfig, CalculationOptions, SpeakerModel, Venue, PolarPoint } from './types';
+import type { ArrayConfig, CalculationOptions, SpeakerModel, Venue } from './types';
 import { geometry, listeners, mountingError, type Point } from './geometry';
+import { directivitySampler } from './directivity';
 
 /** Bump when a change alters calculated levels; shown with validation results. */
-export const ENGINE_VERSION = '0.4.0';
+export const ENGINE_VERSION = '0.5.0';
 /** Default drive (EASE/GLL convention): 2.83 Vrms on every band, sub-sources along the face. */
 export const defaultCalculation: CalculationOptions = {
   excitation: 'voltage',
@@ -90,23 +91,7 @@ export function absorption(f: number, celsius: number, humidity: number) {
           (0.1068 * Math.exp(-3352 / t)) / (nitrogen + (f * f) / nitrogen)))
   );
 }
-export function polarDb(polar: PolarPoint[], angle: number) {
-  if (angle <= polar[0].angleDeg) return polar[0].levelDb;
-  let lo = 0,
-    hi = polar.length - 1;
-  if (angle >= polar[hi].angleDeg) return polar[hi].levelDb;
-  while (hi - lo > 1) {
-    const mid = (lo + hi) >>> 1;
-    if (polar[mid].angleDeg <= angle) lo = mid;
-    else hi = mid;
-  }
-  const a = polar[lo],
-    b = polar[hi];
-  return (
-    a.levelDb +
-    ((b.levelDb - a.levelDb) * (angle - a.angleDeg)) / (b.angleDeg - a.angleDeg)
-  );
-}
+export { polarDb } from './polar';
 const phaseSize = 65536;
 const phaseMask = phaseSize - 1;
 const sine = Float64Array.from({ length: phaseSize }, (_, i) =>
@@ -184,17 +169,9 @@ function calculate(
       cursor++;
     }
   const bands = [...model.bands].sort((a, b) => a.freqHz - b.freqHz);
-  // Cache directional gains for adjacent bands as the frequency sweep advances.
-  const gains = new Map<number, Float64Array>();
-  function gain(b: number) {
-    let table = gains.get(b);
-    if (!table) {
-      table = angles.map((a) => polarDb(bands[b].verticalPolar, a));
-      gains.set(b, table);
-      if (gains.size > 4) gains.delete(gains.keys().next().value!);
-    }
-    return table;
-  }
+  // Complex directivity (level + phase when available), cached per frequency index.
+  const directivity = directivitySampler(model, angles);
+  const radToIndex = phaseSize / (2 * Math.PI);
   return frequencies.map((center) => {
     const powers = new Float64Array(points.length);
     const halfSamples = averageBand ? 2 : 0;
@@ -221,8 +198,9 @@ function calculate(
           Math.log(f / bottom.freqHz) / Math.log(top.freqHz / bottom.freqHz);
       }
       base += excitationGainDb(model, calc, f) + bandGainDb;
-      const low = gain(lower),
-        high = gain(upper);
+      const dir = directivity(f),
+        gainDb = dir.db,
+        dirPhase = dir.phase;
       let idx = 0;
       for (let p = 0; p < points.length; p++) {
         let real = 0,
@@ -230,10 +208,14 @@ function calculate(
         const end = idx + sources.length;
         for (; idx < end; idx++) {
           const r = ranges[idx],
-            db = base + low[idx] + mix * (high[idx] - low[idx]) - air * r;
+            db = base + gainDb[idx] - air * r;
           const amp = linearPressure(db) * invR[idx];
+          // The sum uses e^{+jkr} (conjugate convention), so the directivity phase φ of
+          // H·e^{−jkr} enters as −φ; |φ| < 3π (±180° plus interpolation), and +2·phaseSize keeps the index positive.
           // ToInt32 wraps mod 2^32, so the low 16 bits stay exact while phaseStep·r < 2^53.
-          const phase = (phaseStep * r + 0.5) & phaseMask;
+          const phase =
+            (phaseStep * r - (dirPhase ? dirPhase[idx] * radToIndex : 0) + 2 * phaseSize + 0.5) &
+            phaseMask;
           real += amp * sine[(phase + phaseSize / 4) & phaseMask];
           imag += amp * sine[phase];
         }
@@ -267,6 +249,13 @@ export function predictFarField(
     angle: box.angle,
   }));
   const bands = [...model.bands].sort((a, b) => a.freqHz - b.freqHz);
+  const angles = new Float64Array(directionsDeg.length * sources.length);
+  directionsDeg.forEach((direction, d) =>
+    sources.forEach((s, i) => {
+      angles[d * sources.length + i] = ((direction - s.angle + 540) % 360) - 180;
+    }),
+  );
+  const dir = directivitySampler(model, angles)(frequency);
   const next = bands.findIndex((b) => b.freqHz >= frequency);
   const upper = next < 0 ? bands.length - 1 : next,
     lower = next < 0 ? upper : Math.max(0, upper - 1);
@@ -281,20 +270,19 @@ export function predictFarField(
     excitationGainDb(model, calc, frequency);
   // k = 2πf/c, c = 331.3 + 0.606·T at 20 °C (only relative phase matters here).
   const k = (2 * Math.PI * frequency) / (331.3 + 0.606 * 20);
-  return Float64Array.from(directionsDeg, (direction) => {
+  return Float64Array.from(directionsDeg, (direction, d) => {
     const rad = (direction * Math.PI) / 180;
     const ux = Math.cos(rad),
       uy = -Math.sin(rad);
     let real = 0,
       imag = 0;
-    for (const s of sources) {
-      const phi = ((direction - s.angle + 540) % 360) - 180;
-      const db =
-        base +
-        polarDb(lo.verticalPolar, phi) +
-        mix * (polarDb(hi.verticalPolar, phi) - polarDb(lo.verticalPolar, phi));
+    for (let i = 0; i < sources.length; i++) {
+      const s = sources[i],
+        idx = d * sources.length + i;
+      const db = base + dir.db[idx];
+      // Standard convention here: e^{−jkR}·e^{+jk s·û}·H, so the directivity phase adds.
       const amp = 10 ** (db / 20) / subCount,
-        phase = k * (s.x * ux + s.y * uy);
+        phase = k * (s.x * ux + s.y * uy) + (dir.phase ? dir.phase[idx] : 0);
       real += amp * Math.cos(phase);
       imag += amp * Math.sin(phase);
     }

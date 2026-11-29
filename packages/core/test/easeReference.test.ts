@@ -15,16 +15,18 @@ test('cobre os cinco casos do EASE GLL Viewer', () => {
   expect(report.total).toBe(5);
 });
 /**
- * Known deviations, investigated in docs/DECISIONS.md (hypotheses H1–H6): the GLL directivity
- * carries phase per angle and our VR210FULL data has magnitude only (5° grid). Even with any
- * magnitude for the splayed boxes, the 16 kHz on-axis level cannot exceed 12.56 dB over one box
- * (EASE: 13.33), so no engine change can close it. These checks are NOT counted as passing (the
- * case stays failed in the app); here they are only locked against getting worse.
- * Remove when the 1° polars with phase are imported.
+ * Known deviations of ease-8cx-J (docs/DECISIONS.md, hypotheses H1–H6 and the phase study):
+ * - 16 kHz on axis: with magnitude only, the far-field level cannot exceed 12.56 dB over one box
+ *   (EASE: 13.33), so EASE applies a per-box phase. The phase parsed from the GLL has non-physical
+ *   steps (decoding unverified) and is not used yet.
+ * - 4 kHz −6 dB width: the four straight top boxes drop 6.6 dB at 2.5° in the far field whatever
+ *   the box directivity; EASE's polar may have been computed at 100 m (to be confirmed).
+ * These checks still count as failures (the case stays failed in the app); here they are only
+ * locked against getting worse. Remove when the phase and the polar distance are confirmed.
  */
 const known: Record<string, Record<string, number>> = {
   'ease-8cx-J': {
-    'Sensibilidade 16000 Hz': 4.3,
+    'Sensibilidade 16000 Hz': 2.7,
     'Polar 4000 Hz — largura −6 dB': 4.7,
   },
 };
