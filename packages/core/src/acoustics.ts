@@ -35,11 +35,27 @@ export function polarDb(polar: PolarPoint[], angle: number) {
     ((b.levelDb - a.levelDb) * (angle - a.angleDeg)) / (b.angleDeg - a.angleDeg)
   );
 }
-export function predict(
+const phaseSize = 65536;
+const phaseMask = phaseSize - 1;
+const sine = Float64Array.from({ length: phaseSize }, (_, i) =>
+  Math.sin((2 * Math.PI * i) / phaseSize),
+);
+// Interpolate amplitude in 0.05 dB intervals across the normal operating range.
+const amplitude = Float64Array.from(
+  { length: 12001 },
+  (_, i) => 10 ** ((i / 20 - 300) / 20),
+);
+function linearPressure(db: number) {
+  const index = (db + 300) * 20;
+  if (index < 0 || index >= amplitude.length - 1) return 10 ** (db / 20);
+  const lo = index | 0;
+  return amplitude[lo] + (index - lo) * (amplitude[lo + 1] - amplitude[lo]);
+}
+export function predictBands(
   model: SpeakerModel,
   config: ArrayConfig,
   venue: Venue,
-  frequency: number,
+  frequencies: number[],
   points: Point[] = listeners(venue),
   subCount = 8,
 ) {
@@ -53,39 +69,79 @@ export function predict(
       };
     }),
   );
+  const size = points.length * sources.length;
+  const ranges = new Float64Array(size),
+    invR = new Float64Array(size),
+    angles = new Float64Array(size);
+  let cursor = 0;
+  for (const point of points)
+    for (const source of sources) {
+      const dx = point.x - source.x,
+        dy = point.y - source.y;
+      ranges[cursor] = Math.max(1e-6, Math.hypot(dx, dy));
+      invR[cursor] = 1 / (subCount * ranges[cursor]);
+      angles[cursor] =
+        (((Math.atan2(-dy, dx) * 180) / Math.PI - source.angle + 540) % 360) -
+        180;
+      cursor++;
+    }
   const bands = [...model.bands].sort((a, b) => a.freqHz - b.freqHz);
-  const powers = new Float64Array(points.length);
-  for (let sample = -2; sample <= 2; sample++) {
-    const f = frequency * 2 ** (sample / 15),
-      wave = (2 * Math.PI * f) / (331.3 + 0.606 * venue.temperatureC);
-    const air = absorption(f, venue.temperatureC, venue.humidityPct);
-    const index = bands.findIndex((b) => b.freqHz >= f);
-    const upper = index < 0 ? bands.length - 1 : index,
-      lower = index < 0 ? upper : Math.max(0, upper - 1);
-    const a = bands[lower],
-      b = bands[upper],
-      mix =
-        a === b ? 0 : Math.log(f / a.freqHz) / Math.log(b.freqHz / a.freqHz);
-    const gain =
-      model.sensitivityDb + a.responseDb + mix * (b.responseDb - a.responseDb);
-    points.forEach((p, k) => {
-      let real = 0,
-        imag = 0;
-      for (const s of sources) {
-        const dx = p.x - s.x,
-          dy = p.y - s.y,
-          r = Math.max(1e-6, Math.hypot(dx, dy));
-        const angle =
-          (((Math.atan2(-dy, dx) * 180) / Math.PI - s.angle + 540) % 360) - 180;
-        const p1 = polarDb(a.verticalPolar, angle),
-          p2 = polarDb(b.verticalPolar, angle);
-        const amp =
-          10 ** ((gain + p1 + mix * (p2 - p1) - air * r) / 20) / (subCount * r);
-        real += amp * Math.cos(wave * r);
-        imag += amp * Math.sin(wave * r);
-      }
-      powers[k] += (real * real + imag * imag) / 5;
-    });
+  // Cache directional gains for adjacent bands as the frequency sweep advances.
+  const gains = new Map<number, Float64Array>();
+  function gain(b: number) {
+    let table = gains.get(b);
+    if (!table) {
+      table = angles.map((a) => polarDb(bands[b].verticalPolar, a));
+      gains.set(b, table);
+      if (gains.size > 4) gains.delete(gains.keys().next().value!);
+    }
+    return table;
   }
-  return powers.map((p) => 10 * Math.log10(Math.max(1e-30, p)));
+  return frequencies.map((center) => {
+    const powers = new Float64Array(points.length);
+    for (let sample = -2; sample <= 2; sample++) {
+      const f = center * 2 ** (sample / 15),
+        phaseStep = (f * phaseSize) / (331.3 + 0.606 * venue.temperatureC);
+      const air = absorption(f, venue.temperatureC, venue.humidityPct);
+      const next = bands.findIndex((b) => b.freqHz >= f);
+      const upper = next < 0 ? bands.length - 1 : next,
+        lower = next < 0 ? upper : Math.max(0, upper - 1);
+      const a = bands[lower],
+        b = bands[upper];
+      const mix =
+        a === b ? 0 : Math.log(f / a.freqHz) / Math.log(b.freqHz / a.freqHz);
+      const base =
+        model.sensitivityDb +
+        a.responseDb +
+        mix * (b.responseDb - a.responseDb);
+      const low = gain(lower),
+        high = gain(upper);
+      let idx = 0;
+      for (let p = 0; p < points.length; p++) {
+        let real = 0,
+          imag = 0;
+        const end = idx + sources.length;
+        for (; idx < end; idx++) {
+          const r = ranges[idx],
+            db = base + low[idx] + mix * (high[idx] - low[idx]) - air * r;
+          const amp = linearPressure(db) * invR[idx];
+          const phase = (phaseStep * r + 0.5) & phaseMask;
+          real += amp * sine[(phase + phaseSize / 4) & phaseMask];
+          imag += amp * sine[phase];
+        }
+        powers[p] += (real * real + imag * imag) / 5;
+      }
+    }
+    return powers.map((v) => 10 * Math.log10(Math.max(1e-30, v)));
+  });
+}
+export function predict(
+  model: SpeakerModel,
+  config: ArrayConfig,
+  venue: Venue,
+  frequency: number,
+  points: Point[] = listeners(venue),
+  subCount = 8,
+) {
+  return predictBands(model, config, venue, [frequency], points, subCount)[0];
 }

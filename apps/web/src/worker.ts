@@ -1,5 +1,5 @@
 import { expose, transfer } from 'comlink';
-import { predict } from '@lap/core/acoustics';
+import { predict, predictBands } from '@lap/core/acoustics';
 import type { Project } from '@lap/db';
 
 function aWeight(f: number) {
@@ -21,8 +21,7 @@ function coverage(p: Project, frequency: number) {
     return transfer(levels, [levels.buffer]);
   }
   let sums: Float64Array<ArrayBuffer> | undefined;
-  for (const band of p.model.bands) {
-    const levels = predict(p.model, p.array, p.venue, band.freqHz);
+  const all=predictBands(p.model,p.array,p.venue,p.model.bands.map(b=>b.freqHz)); for (const [k,band] of p.model.bands.entries()) {const levels=all[k];
     sums ??= new Float64Array(levels.length);
     const weight =
       frequency === -2

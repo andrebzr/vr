@@ -1,6 +1,6 @@
 import type { ArrayConfig, SpeakerModel, Venue } from './types';
 import { listeners } from './geometry';
-import { predict } from './acoustics';
+import { predictBands } from './acoustics';
 
 export function metrics(
   levels: ArrayLike<number>,
@@ -52,8 +52,7 @@ export function optimize(
   const distances = points.map((p) => p.distance);
   const evaluate = (a: ArrayConfig) => {
     const sums = new Float64Array(points.length);
-    for (const b of bands) {
-      const levels = predict(model, a, venue, b.freqHz, points);
+    for(const levels of predictBands(model,a,venue,bands.map(b=>b.freqHz),points)){
       levels.forEach((v, i) => (sums[i] += 10 ** (v / 10)));
     }
     return metrics(
