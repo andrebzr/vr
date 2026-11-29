@@ -23,7 +23,7 @@ export function Scene({
       canvas.width = width * dpr;
       canvas.height = height * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.fillStyle = '#102422';
+      ctx.fillStyle = '#182943';
       ctx.fillRect(0, 0, width, height);
       const { model, array, venue, layout } = project,
         boxes = geometry(model, array).boxes;
@@ -52,7 +52,8 @@ export function Scene({
       const xy = (x: number, y: number, z = 0) =>
         [
           perspective
-            ? 32 + (half + z + 0.35 * x) * scale
+            ? (width - (2 * half + far * 0.35) * scale) / 2 +
+              (half + z + 0.35 * x) * scale
             : 32 + (x - minX) * scale,
           height - 38 - (y + (perspective ? (far - x) * 0.22 : 0)) * scale,
         ] as const;
@@ -71,7 +72,7 @@ export function Scene({
       }
       for (const s of venue.audience) {
         if (perspective) {
-          ctx.fillStyle = '#24423b';
+          ctx.fillStyle = '#324c6a';
           ctx.beginPath();
           const corners = [
             xy(s.startX, s.startY, -half),
@@ -83,6 +84,30 @@ export function Scene({
           corners.slice(1).forEach((p) => ctx.lineTo(...p));
           ctx.closePath();
           ctx.fill();
+          for (let n = 0; n <= 10; n++) {
+            const t = n / 10,
+              x = s.startX + (s.endX - s.startX) * t,
+              y = s.startY + (s.endY - s.startY) * t;
+            line(xy(x, y, -half), xy(x, y, half), '#637e98', 0.7);
+          }
+          for (let n = 0; n <= 8; n++) {
+            const z = -half + (2 * half * n) / 8;
+            line(
+              xy(s.startX, s.startY, z),
+              xy(s.endX, s.endY, z),
+              '#637e98',
+              0.7,
+            );
+          }
+          ctx.fillStyle = '#dbe9fb';
+          ctx.font = '12px Consolas, monospace';
+          for (const [x, y] of [
+            [s.startX, s.startY],
+            [s.endX, s.endY],
+          ]) {
+            const [px, py] = xy(x, y, half);
+            ctx.fillText(x.toLocaleString('pt-BR') + ' m', px + 3, py + 13);
+          }
         } else line(xy(s.startX, s.startY), xy(s.endX, s.endY), '#8ba99a', 3);
       }
       if (!perspective && levels) {
@@ -116,24 +141,24 @@ export function Scene({
                 rear(b.bottom),
                 xy(b.bottom.x, b.bottom.y),
               ];
-          ctx.fillStyle = '#a9e48e';
+          ctx.fillStyle = '#b4baff';
           ctx.beginPath();
           ctx.moveTo(...corners[0]);
           corners.slice(1).forEach((p) => ctx.lineTo(...p));
           ctx.closePath();
           ctx.fill();
-          ctx.strokeStyle = '#102422';
+          ctx.strokeStyle = '#182943';
           ctx.stroke();
           if (!perspective)
             line(
               xy(b.front.x, b.front.y),
               xy(b.front.x + far * b.aim.x, b.front.y + far * b.aim.y),
-              '#668b6970',
+              '#a0b9fe88',
             );
         }
         if (perspective && centers.length === 2) {
           const [x, y] = xy(array.positionX, array.trimHeightM, z);
-          ctx.fillStyle = '#e2f4da';
+          ctx.fillStyle = '#edf1ff';
           ctx.font = 'bold 14px sans-serif';
           ctx.fillText(index === 0 ? 'L' : 'R', x - 4, y - 8);
         }
@@ -141,8 +166,8 @@ export function Scene({
       if (perspective && layout.mode === 'lr') {
         const l = xy(array.positionX, array.trimHeightM, centers[0]),
           r = xy(array.positionX, array.trimHeightM, centers[1]);
-        line([l[0], l[1] - 25], [r[0], r[1] - 25], '#a9e48e');
-        ctx.fillStyle = '#e2f4da';
+        line([l[0], l[1] - 25], [r[0], r[1] - 25], '#b4baff');
+        ctx.fillStyle = '#edf1ff';
         ctx.textAlign = 'center';
         ctx.fillText(
           layout.spacingM.toLocaleString('pt-BR') + ' m',
@@ -151,7 +176,7 @@ export function Scene({
         );
         ctx.textAlign = 'left';
       }
-      ctx.fillStyle = '#a9c0b7';
+      ctx.fillStyle = '#bfd0e3';
       ctx.font = '12px sans-serif';
       ctx.fillText(
         perspective
