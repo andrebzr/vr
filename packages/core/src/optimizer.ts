@@ -48,11 +48,21 @@ export function optimize(
     model.bumper.maxLoadKg
   )
     throw new Error('Carga acima do limite cadastrado.');
-  const choices = [...new Set(model.allowedSplayDeg)].sort((a, b) => a - b);
+  const choices = [...new Set(model.allowedSplayDeg)]
+    .filter((v) => v >= 1)
+    .sort((a, b) => a - b);
+  if (initial.boxCount > 1 && !choices.length)
+    throw new Error('O modelo não oferece ângulos de 1° a 8° para otimização.');
   const distances = points.map((p) => p.distance);
   const evaluate = (a: ArrayConfig) => {
     const sums = new Float64Array(points.length);
-    for(const levels of predictBands(model,a,venue,bands.map(b=>b.freqHz),points)){
+    for (const levels of predictBands(
+      model,
+      a,
+      venue,
+      bands.map((b) => b.freqHz),
+      points,
+    )) {
       levels.forEach((v, i) => (sums[i] += 10 ** (v / 10)));
     }
     return metrics(
@@ -69,8 +79,9 @@ export function optimize(
     Math.PI;
   const target =
     (angle(bottom) - angle(top)) / Math.max(1, initial.boxCount - 1);
-  const nearest = choices.reduce((best, v) =>
-    Math.abs(v - target) < Math.abs(best - target) ? v : best,
+  const nearest = choices.reduce(
+    (best, v) => (Math.abs(v - target) < Math.abs(best - target) ? v : best),
+    choices[0] ?? 0,
   );
   const clamp = (v: number) =>
     Math.min(
@@ -85,6 +96,7 @@ export function optimize(
   let after = evaluate(best);
   if (
     before.rms <= after.rms &&
+    initial.splayDeg.every((v) => choices.includes(v)) &&
     (!jShape || initial.splayDeg.every((a, i, v) => !i || a >= v[i - 1]))
   ) {
     best = { ...initial, splayDeg: [...initial.splayDeg] };

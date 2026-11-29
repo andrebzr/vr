@@ -421,3 +421,10 @@ details {
     margin-top: 14px;
   }
 }
+.gll-reference {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 1rem;
+}
+.gll-reference dt { font-weight: 600; }
+.gll-reference dd { margin: .25rem 0 0; }

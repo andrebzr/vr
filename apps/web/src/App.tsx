@@ -3,7 +3,7 @@ import type { CoverageWorker } from './worker';
 import { DistancePlot } from './DistancePlot';
 import { create } from 'zustand';
 import React, { useEffect, useState } from 'react';
-import { db, projectSchema, type Project } from '@lap/db';
+import { db, projectSchema, type Project, type ModelDraft } from '@lap/db';
 import { geometry } from '@lap/core/geometry';
 import { type SpeakerModel } from '@lap/core';
 import { generic } from '../../../packages/core/test/fixtures/generic';
@@ -11,6 +11,7 @@ import { Viewport } from './Viewport';
 import { Report } from './Report';
 import { Scene } from './Scene';
 import { ModelForm } from './ModelForm';
+import { vr210Id } from './vr210full';
 import { Spectrum } from './Spectrum';
 import { Optimize } from './Optimize';
 
@@ -99,11 +100,21 @@ export function App() {
     [projects, setProjects] = useState<Project[]>([]),
     [models, setModels] = useState<SpeakerModel[]>([]);
   const [page, setPage] = useState<'simulator' | 'library'>('simulator');
+  const [initialReference, setInitialReference] = useState(false);
+  const [storedDraft, setStoredDraft] = useState<ModelDraft>();
   const [inspector, setInspector] = useState<'array' | 'venue'>('array');
   const { model, array, venue, layout } = project;
   async function refresh() {
     setProjects(await db.projects.toArray());
     setModels(await db.speakerModels.toArray());
+    setStoredDraft(await db.modelDrafts.get(vr210Id));
+  }
+  function openLibrary(reference: boolean) {
+    void run(async () => {
+      await refresh();
+      setInitialReference(reference);
+      setPage('library');
+    });
   }
   async function run(action: () => Promise<void>) {
     try {
@@ -194,7 +205,9 @@ export function App() {
           </button>
           <button
             aria-current={page === 'library' ? 'page' : undefined}
-            onClick={() => setPage('library')}
+            onClick={() => {
+              if (page !== 'library') openLibrary(model.id === generic.id);
+            }}
           >
             Biblioteca de caixas
           </button>
@@ -224,6 +237,8 @@ export function App() {
         {page === 'library' && (
           <ModelForm
             active={model}
+            initialReference={initialReference}
+            storedDraft={storedDraft}
             models={models}
             onRefresh={refresh}
             download={download}
@@ -321,9 +336,16 @@ export function App() {
                     onChange={(e) => {
                       const m = models.find((v) => v.id === e.target.value);
                       if (m) chooseModel(m);
+                      else if (e.target.value === vr210Id) openLibrary(true);
                     }}
                   >
                     <option value={model.id}>{model.model}</option>
+                    {model.id !== vr210Id &&
+                      !models.some((m) => m.id === vr210Id) && (
+                        <option value={vr210Id}>
+                          VR210FULL · completar cadastro
+                        </option>
+                      )}
                     {models
                       .filter((m) => m.id !== model.id)
                       .map((m) => (
@@ -395,7 +417,7 @@ export function App() {
                 />
                 <button
                   className="configure"
-                  onClick={() => setPage('library')}
+                  onClick={() => openLibrary(false)}
                 >
                   Configurar caixa →
                 </button>

@@ -1,7 +1,21 @@
 import { describe, it, expect } from 'vitest';
 import { generic } from '../../packages/core/test/fixtures/generic';
 import { draftFrom, modelFrom } from './src/manualModel';
+import { vr210Draft } from './src/vr210full';
 describe('cadastro manual', () => {
+  it('abre o cadastro do GLL sem preencher medidas de uma caixa com leituras do array', () => {
+    const draft = vr210Draft();
+    expect(draft.fields.maxBoxesPerArray).toBe('20');
+    expect(draft.fields.sensitivityDb).toBe('');
+    expect(draft.fields.maxSplDb).toBe('');
+    expect(draft.bands[0].polar).toBe('');
+    expect(() => modelFrom(draft)).toThrow();
+    const demo = draftFrom(generic);
+    demo.splay = draft.splay;
+    expect(modelFrom(demo).allowedSplayDeg).toEqual([
+      0, 1, 2, 3, 4, 5, 6, 7, 8,
+    ]);
+  });
   it('preserva os dados físicos e acústicos do modelo existente', () => {
     const actual = modelFrom(draftFrom(generic));
     expect(JSON.stringify(actual.bands)).toBe(JSON.stringify(generic.bands));

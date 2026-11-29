@@ -3,6 +3,7 @@ import { z } from 'zod';
 const number = z.number().finite();
 const positive = number.positive();
 const count = number.int().min(1).max(24);
+const splay = z.union([z.literal(0), number.min(1).max(8)]);
 const point = z.object({
   angleDeg: number.min(-180).max(180),
   levelDb: number,
@@ -25,7 +26,7 @@ export const speakerModelSchema = z.object({
   depthM: positive,
   widthM: positive,
   weightKg: positive,
-  allowedSplayDeg: z.array(number.min(1).max(8)).nonempty(),
+  allowedSplayDeg: z.array(splay).nonempty(),
   maxBoxesPerArray: count,
   hingeGapM: number.nonnegative(),
   bumper: z.object({
@@ -63,7 +64,7 @@ export const arrayConfigSchema = z
     trimHeightM: positive,
     positionX: number,
     bumperTiltDeg: number,
-    splayDeg: z.array(number.min(1).max(8)),
+    splayDeg: z.array(splay),
   })
   .refine(
     (a) => a.splayDeg.length === a.boxCount - 1,

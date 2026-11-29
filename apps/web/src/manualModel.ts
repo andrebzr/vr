@@ -3,6 +3,8 @@ import {
   type SpeakerModel,
   type BandData,
 } from '@lap/core';
+import type { BandDraft, ModelDraft } from '@lap/db';
+export type { BandDraft } from '@lap/db';
 
 export const physicalFields = {
   heightM: 'Altura (m)',
@@ -15,13 +17,6 @@ export const physicalFields = {
   sensitivityDb: 'Sensibilidade (dB SPL a 1 m)',
   maxSplDb: 'SPL máximo de pico (dB a 1 m)',
 };
-export type BandDraft = {
-  frequency: string;
-  response: string;
-  phase: string;
-  polar: string;
-  horizontalPolar?: BandData['horizontalPolar'];
-};
 export const emptyBand = (): BandDraft => ({
   frequency: '',
   response: '',
@@ -29,7 +24,7 @@ export const emptyBand = (): BandDraft => ({
   polar: '',
 });
 const str = (n: number | undefined) => (n === undefined ? '' : String(n));
-export function draftFrom(model?: SpeakerModel) {
+export function draftFrom(model?: SpeakerModel): ModelDraft {
   const fields = Object.fromEntries(
     Object.keys(physicalFields).map((k) => [
       k,
@@ -155,8 +150,8 @@ export function modelFrom(d: Draft, imported?: BandData[]) {
   };
   if (data.bumper.tiltRangeDeg[0] > data.bumper.tiltRangeDeg[1])
     throw Error('A inclinação mínima deve ser menor ou igual à máxima.');
-  if (data.allowedSplayDeg.some((a) => a < 1 || a > 8))
-    throw Error('Os ângulos entre caixas devem estar entre 1° e 8°.');
+  if (data.allowedSplayDeg.some((a) => a < 0 || a > 8 || (a > 0 && a < 1)))
+    throw Error('Use 0° para caixas paralelas ou ângulos entre 1° e 8°.');
   const result = speakerModelSchema.safeParse(data);
   if (!result.success) {
     const path = result.error.issues[0].path;

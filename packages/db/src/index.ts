@@ -1,5 +1,7 @@
 import Dexie, { type Table } from 'dexie';
 import { z } from 'zod';
+import type { ModelDraft } from './modelDraft';
+export type { ModelDraft, BandDraft } from './modelDraft';
 import {
   arrayConfigSchema,
   layoutSchema,
@@ -28,26 +30,34 @@ export type Project = z.infer<typeof projectSchema>;
 export class Library extends Dexie {
   speakerModels!: Table<SpeakerModel, string>;
   projects!: Table<Project, string>;
+  modelDrafts!: Table<ModelDraft, string>;
   constructor(name = 'line-array-predictor') {
     super(name);
     this.version(1).stores({
       speakerModels: 'id,manufacturer,model',
       projects: 'id,name',
     });
+    this.version(2).stores({ modelDrafts: 'id' });
   }
   async saveModel(input: unknown) {
     const model = speakerModelSchema.parse(input);
-    return this.transaction('rw', this.speakerModels, async () => {
-      const prior = await this.speakerModels.get(model.id);
-      if (prior && prior.version !== model.version)
-        throw new Error('O modelo foi alterado. Reabra antes de salvar.');
-      const saved = {
-        ...model,
-        version: prior ? prior.version + 1 : model.version,
-      };
-      await this.speakerModels.put(saved);
-      return saved;
-    });
+    return this.transaction(
+      'rw',
+      this.speakerModels,
+      this.modelDrafts,
+      async () => {
+        const prior = await this.speakerModels.get(model.id);
+        if (prior && prior.version !== model.version)
+          throw new Error('O modelo foi alterado. Reabra antes de salvar.');
+        const saved = {
+          ...model,
+          version: prior ? prior.version + 1 : model.version,
+        };
+        await this.speakerModels.put(saved);
+        await this.modelDrafts.delete(saved.id);
+        return saved;
+      },
+    );
   }
   async saveProject(input: unknown) {
     const project = projectSchema.parse(input);

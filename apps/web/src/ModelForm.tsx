@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { speakerModelSchema, type SpeakerModel } from '@lap/core';
 import { db } from '@lap/db';
 import { importMeasurements } from '@lap/db/csv';
+import { vr210Draft, vr210Id, vr210Reference } from './vr210full';
 import {
   draftFrom,
   emptyBand,
@@ -78,14 +79,23 @@ export function ModelForm({
   onSaved,
   onRefresh,
   download,
+  initialReference,
+  storedDraft,
 }: {
   active: SpeakerModel;
   models: SpeakerModel[];
   onSaved: (m: SpeakerModel) => void;
   onRefresh: () => Promise<void>;
   download: (name: string, data: unknown) => void;
+  initialReference: boolean;
+  storedDraft?: Draft;
 }) {
-  const [draft, set] = useState(() => draftFrom(active)),
+  const [draft, set] = useState(() => {
+      if (!initialReference) return draftFrom(active);
+      const complete = models.find((m) => m.id === vr210Id);
+      return complete ? draftFrom(complete) : (storedDraft ?? vr210Draft());
+    }),
+    [status, setStatus] = useState(''),
     [bandIndex, selectBand] = useState(0),
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false),
@@ -93,17 +103,21 @@ export function ModelForm({
   const [polarFile, setPolarFile] = useState<File>(),
     [responseFile, setResponseFile] = useState<File>();
   const band = draft.bands[bandIndex];
-  const patch = (values: Partial<Draft>) => set((d) => ({ ...d, ...values }));
+  const patch = (values: Partial<Draft>) => {
+    setStatus('');
+    set((d) => ({ ...d, ...values }));
+  };
   const editBand = (values: Partial<BandDraft>) =>
     patch({
       bands: draft.bands.map((b, i) =>
         i === bandIndex ? { ...b, ...values } : b,
       ),
     });
-  function load(m?: SpeakerModel) {
-    set(draftFrom(m));
+  function load(m?: SpeakerModel, partial?: Draft) {
+    set(partial ?? draftFrom(m));
     selectBand(0);
     setError('');
+    setStatus('');
     setConfirmDelete(false);
     setPolarFile(undefined);
     setResponseFile(undefined);
@@ -161,6 +175,15 @@ export function ModelForm({
           ＋ Nova caixa
         </button>
         <div className="model-list">
+          {!entries.some((m) => m.id === vr210Id) && (
+            <button
+              aria-pressed={draft.id === vr210Id}
+              onClick={() => load(undefined, storedDraft ?? vr210Draft())}
+            >
+              <b>{storedDraft?.model || 'VR210FULL'}</b>
+              <small>VRAUDIO · Cadastro parcial do GLL</small>
+            </button>
+          )}
           {entries.map((m) => (
             <button
               key={m.id}
@@ -196,6 +219,20 @@ export function ModelForm({
             <small>Cadastro manual</small>
             <h2>{draft.model || 'Nova caixa'}</h2>
           </div>
+          {draft.id === vr210Id && !saved && active.id !== vr210Id && (
+            <button
+              disabled={busy}
+              onClick={() =>
+                act(async () => {
+                  await db.modelDrafts.put(draft);
+                  await onRefresh();
+                  setStatus('Rascunho salvo neste dispositivo.');
+                })
+              }
+            >
+              Salvar rascunho
+            </button>
+          )}
           <button
             disabled={busy}
             className="primary"
@@ -211,6 +248,25 @@ export function ModelForm({
             Salvar e usar no projeto
           </button>
         </div>
+        {status && <p role="status">{status}</p>}
+        {draft.id === vr210Id && (
+          <details open>
+            <summary>Referência do GLL Viewer · VR210FULL</summary>
+            <p>
+              As leituras acústicas abaixo são do conjunto de oito caixas. Para
+              simular a VR210FULL, complete o cadastro com as dimensões, a
+              suspensão e as medições de uma caixa individual.
+            </p>
+            <dl className="gll-reference">
+              {vr210Reference.map(([label, value]) => (
+                <div key={label}>
+                  <dt>{label}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
+            </dl>
+          </details>
+        )}
         {error && (
           <p role="alert" className="error">
             {error}

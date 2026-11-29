@@ -67,3 +67,22 @@ pnpm tauri build    # instalador desktop
 2. Testes novos cobrindo o comportamento.
 3. `pnpm lint && pnpm test && pnpm build` sem erros.
 4. Sem `any` não justificado.
+
+Skills do projeto ficam em `.agents/skills/`. Agentes especializados em `.codex/agents/`.
+Para TODA tarefa:
+Planeje e diga quais skills vai usar.
+Implemente seguindo as skills relevantes:
+motor de cálculo → `acoustic-engine`
+interface → `ui-design-system` (ou delegue ao agente `ui_designer`)
+dados de caixas → `speaker-data-import`
+Peça ao `test_writer` testes para o que mudou.
+Se mexeu em `packages/core`:
+peça revisão ao `physics_reviewer`
+peça ao `accuracy_validator` para rodar a suíte de referência
+corrija tudo que for "crítico" ou "importante" antes de seguir
+Peça revisão final ao `code_reviewer`.
+Rode a skill `release-check`.
+Registre decisões técnicas em `docs/DECISIONS.md`.
+Regra de ouro: fidelidade do cálculo acima de tudo. Nunca aceite uma mudança que
+piore a suíte de referência sem explicação física aprovada pelo `physics_reviewer`.
+Quando o usuário corrigir algo recorrente, atualize este AGENTS.md para a correção persistir.
