@@ -25,6 +25,8 @@ export interface OptimizeOptions {
   progress?: (percent: number) => void;
   /** Also search the bumper tilt (0.5° steps) within the model's range, or DEFAULT_TILT_RANGE_DEG. */
   optimizeTilt?: boolean;
+  /** Allowances for the top and bottom boxes (degrees); defaults to defaultAimAllowance. */
+  allowance?: AimAllowance;
 }
 
 export interface OptimizeScore {
@@ -57,30 +59,57 @@ function audienceEnds(venue: Venue) {
   };
 }
 
+/** Front rows steeper than this below the array get a front-fill hint. */
+export const FRONT_ROW_HINT_DEG = 45;
+/** Downward angle (deg) from the bottom box's acoustic centre to the first row (ear height). */
+export function frontRowAngleDeg(model: SpeakerModel, config: ArrayConfig, venue: Venue) {
+  const boxes = geometry(model, config).boxes;
+  const bottom = config.mounting === 'ground' ? boxes[0] : boxes[boxes.length - 1];
+  return angleTo(bottom.center, audienceEnds(venue).start);
+}
+
 /** Downward angle (deg, positive = down) from a point to a target. */
 const angleTo = (from: Point, to: Point) => (Math.atan2(from.y - to.y, to.x - from.x) * 180) / Math.PI;
 
 /**
- * The top box may aim this much above the end of the audience: in the near field the coupled
- * top section beams toward the mean of its aims, not the first box's axis (user decision,
+ * Default allowances for the end boxes: the top box may aim this much above the end of the
+ * audience and the bottom box this much before (below) its start. In the near field a coupled
+ * end section beams toward the mean of its aims, not the end box's axis (user decisions,
  * 29/11/2026, after the physics review). Every other box must aim inside the audience.
  */
 export const TOP_BOX_ABOVE_END_DEG = 3;
+export const BOTTOM_BOX_BEFORE_START_DEG = 3;
+export interface AimAllowance {
+  topAboveEndDeg: number;
+  bottomBeforeStartDeg: number;
+}
+export const defaultAimAllowance: AimAllowance = {
+  topAboveEndDeg: TOP_BOX_ABOVE_END_DEG,
+  bottomBeforeStartDeg: BOTTOM_BOX_BEFORE_START_DEG,
+};
 
 /**
  * Degrees by which any box aims above the end or below the start of the audience.
- * The top box (box 0 when flown, the last box of a ground stack) gets TOP_BOX_ABOVE_END_DEG.
+ * The top box (box 0 when flown, the last of a ground stack) and the bottom box get the allowances.
  * `skipFirst`: box 0's aim is fixed by a bumper tilt that cannot be optimized.
  */
-export function aimViolation(model: SpeakerModel, config: ArrayConfig, venue: Venue, skipFirst = false) {
+export function aimViolation(
+  model: SpeakerModel,
+  config: ArrayConfig,
+  venue: Venue,
+  skipFirst = false,
+  allowance: AimAllowance = defaultAimAllowance,
+) {
   const { start, end } = audienceEnds(venue);
   const boxes = geometry(model, config).boxes;
-  const top = config.mounting === 'ground' ? boxes.length - 1 : 0;
+  const ground = config.mounting === 'ground';
+  const top = ground ? boxes.length - 1 : 0,
+    bottom = ground ? 0 : boxes.length - 1;
   let total = 0;
   boxes.forEach((b, i) => {
     if (skipFirst && i === 0) return;
-    const high = angleTo(b.center, end) - (i === top ? TOP_BOX_ABOVE_END_DEG : 0),
-      low = angleTo(b.center, start);
+    const high = angleTo(b.center, end) - (i === top ? allowance.topAboveEndDeg : 0),
+      low = angleTo(b.center, start) + (i === bottom ? allowance.bottomBeforeStartDeg : 0);
     if (b.angle < high) total += high - b.angle;
     if (b.angle > low) total += b.angle - low;
   });
@@ -142,7 +171,14 @@ export function optimize(
   venue: Venue,
   options: OptimizeOptions = {},
 ) {
-  const { coherent = true, slope = 0, calc = defaultCalculation, progress = () => {}, optimizeTilt = true } = options;
+  const {
+    coherent = true,
+    slope = 0,
+    calc = defaultCalculation,
+    progress = () => {},
+    optimizeTilt = true,
+    allowance = defaultAimAllowance,
+  } = options;
   const warnings: string[] = [];
   const ground = initial.mounting === 'ground';
   const n = initial.boxCount;
@@ -207,7 +243,7 @@ export function optimize(
     let excess = 0;
     outside.forEach((_, j) => (excess += Math.max(0, sum(hfIndex, audience.length + j) - (mean - OUTSIDE_MARGIN_DB))));
     excess /= Math.max(1, outside.length);
-    const aim = coherent ? aimViolation(model, config, venue, !tiltFree) : 0;
+    const aim = coherent ? aimViolation(model, config, venue, !tiltFree, allowance) : 0;
     const result = {
       cost: broadband.rms + high.rms + OUTSIDE_WEIGHT * excess + AIM_PENALTY_PER_DEG * aim,
       broadband,
@@ -313,8 +349,11 @@ export function optimize(
     warnings.push(`Bumper elevado para ${trim.toFixed(2).replace('.', ',')} m para manter a folga do piso em todas as formas testadas.`);
   if (chosen.score.aimViolationDeg > 0)
     warnings.push('Não foi possível mirar todas as caixas dentro da plateia com as restrições atuais.');
+  const frontRowDeg = frontRowAngleDeg(model, withMinimumTrim(model, chosen.config).config, venue);
   return {
     warnings,
+    /** Downward angle to the first row; above FRONT_ROW_HINT_DEG the UI suggests front fills. */
+    frontRowDeg,
     config: withMinimumTrim(model, chosen.config).config,
     before,
     after: chosen.score,

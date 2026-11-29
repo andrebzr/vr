@@ -1,5 +1,13 @@
 import { describe, expect, test } from 'vitest';
-import { aimViolation, coverageZones, metrics, optimize, TOP_BOX_ABOVE_END_DEG } from '../src/optimizer';
+import {
+  aimViolation,
+  BOTTOM_BOX_BEFORE_START_DEG,
+  coverageZones,
+  frontRowAngleDeg,
+  metrics,
+  optimize,
+  TOP_BOX_ABOVE_END_DEG,
+} from '../src/optimizer';
 import { generic } from './fixtures/generic';
 import { geometry, mountingError } from '../src/geometry';
 import type { ArrayConfig, SpeakerModel, Venue } from '../src/types';
@@ -126,7 +134,11 @@ describe('regras e opções do otimizador', { timeout: 60_000 }, () => {
     // The top box may aim up to 3° above the end: 5° above → 2° of violation, 2° above → none.
     expect(aimViolation(generic, { ...base, bumperTiltDeg: toEnd - 5 }, venue)).toBeCloseTo(5 - TOP_BOX_ABOVE_END_DEG, 0);
     expect(aimViolation(generic, { ...base, bumperTiltDeg: toEnd - 2 }, venue)).toBe(0);
-    expect(aimViolation(generic, { ...base, bumperTiltDeg: toStart + 5 }, venue)).toBeCloseTo(5, 0);
+    // Single box = top and bottom: 3° of allowance on each side.
+    expect(aimViolation(generic, { ...base, bumperTiltDeg: toStart + 5 }, venue)).toBeCloseTo(5 - BOTTOM_BOX_BEFORE_START_DEG, 0);
+    const strict = { topAboveEndDeg: 0, bottomBeforeStartDeg: 0 };
+    expect(aimViolation(generic, { ...base, bumperTiltDeg: toStart + 5 }, venue, false, strict)).toBeCloseTo(5, 0);
+    expect(aimViolation(generic, { ...base, bumperTiltDeg: toEnd - 5 }, venue, false, strict)).toBeCloseTo(5, 0);
     expect(aimViolation(generic, { ...base, bumperTiltDeg: (toEnd + toStart) / 2 }, venue)).toBe(0);
   });
   const eight: ArrayConfig = { ...base, boxCount: 8, splayDeg: Array(7).fill(1) };
@@ -149,4 +161,59 @@ describe('regras e opções do otimizador', { timeout: 60_000 }, () => {
     topDown.forEach((v, i) => i && expect(v).toBeGreaterThanOrEqual(topDown[i - 1]));
     expect(optimize(generic, first.config, venue).config).toEqual(first.config);
   });
+});
+
+test('ângulo das primeiras filas abaixo do array (dica de front fill acima de 45°)', () => {
+  const config: ArrayConfig = {
+    modelId: generic.id,
+    boxCount: 1,
+    trimHeightM: 10,
+    positionX: 0,
+    bumperTiltDeg: 0,
+    splayDeg: [],
+  };
+  const at = (startX: number) =>
+    frontRowAngleDeg(generic, config, {
+      name: 'x',
+      temperatureC: 20,
+      humidityPct: 50,
+      listenerHeightM: 1.2,
+      stageFrontX: 0,
+      audience: [{ startX, endX: 50, startY: 0, endY: 0 }],
+    });
+  const c = geometry(generic, config).boxes[0].center;
+  expect(at(5)).toBeCloseTo((Math.atan2(c.y - 1.2, 5 - c.x) * 180) / Math.PI, 9);
+  expect(at(5)).toBeGreaterThan(45);
+  expect(at(12)).toBeLessThan(45);
+});
+
+test('empilhado no chão: a caixa de cima é a última; tolerância aplicada a ela', () => {
+  const venue: Venue = {
+    name: 'x',
+    temperatureC: 20,
+    humidityPct: 50,
+    listenerHeightM: 1.2,
+    stageFrontX: 0,
+    audience: [{ startX: 5, endX: 30, startY: 0, endY: 0 }],
+  };
+  const stack: ArrayConfig = {
+    modelId: generic.id,
+    boxCount: 3,
+    trimHeightM: 1,
+    positionX: 0,
+    bumperTiltDeg: 0,
+    splayDeg: [0, 0],
+    mounting: 'ground',
+  };
+  const top = geometry(generic, stack).boxes[2];
+  const toEnd = (Math.atan2(top.center.y - 1.2, 30 - top.center.x) * 180) / Math.PI;
+  // Splays tilt a ground stack upward: put the top box 2° above the end with the last splay.
+  const aimed: ArrayConfig = { ...stack, bumperTiltDeg: 0, splayDeg: [0, -(toEnd - 2)] };
+  const strict = { topAboveEndDeg: 0, bottomBeforeStartDeg: 0 };
+  const lower = geometry(generic, aimed).boxes;
+  const free = aimViolation(generic, aimed, venue, true);
+  const tight = aimViolation(generic, aimed, venue, true, strict);
+  expect(lower[2].angle).toBeCloseTo(toEnd - 2, 9);
+  // Only the top box differs between the two rules: 2° (± its tiny centre shift).
+  expect(tight - free).toBeCloseTo(2, 0);
 });

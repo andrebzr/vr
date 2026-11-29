@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Project } from '@lap/db';
-import type { optimize, OptimizeScore } from '@lap/core/optimizer';
+import { FRONT_ROW_HINT_DEG, defaultAimAllowance, type optimize, type OptimizeScore } from '@lap/core/optimizer';
 
 type Result = ReturnType<typeof optimize>;
 const db = (v: number) => v.toFixed(1).replace('.', ',');
@@ -17,6 +17,8 @@ export function Optimize({
   const [coherent, setCoherent] = useState(true),
     [slope, setSlope] = useState(0),
     [optimizeTilt, setOptimizeTilt] = useState(true),
+    [topAllowance, setTopAllowance] = useState(defaultAimAllowance.topAboveEndDeg),
+    [bottomAllowance, setBottomAllowance] = useState(defaultAimAllowance.bottomBeforeStartDeg),
     [progress, setProgress] = useState<number | null>(null);
   const [result, setResult] = useState<Result>(),
     [error, setError] = useState('');
@@ -24,7 +26,7 @@ export function Optimize({
     setResult(undefined);
     setProgress(null);
     return () => active.current?.terminate();
-  }, [project, coherent, slope, optimizeTilt]);
+  }, [project, coherent, slope, optimizeTilt, topAllowance, bottomAllowance]);
   function stop() {
     active.current?.terminate();
     active.current = null;
@@ -49,7 +51,13 @@ export function Optimize({
       stop();
       setError(e.message);
     };
-    worker.postMessage({ project, coherent, slope, optimizeTilt });
+    worker.postMessage({
+      project,
+      coherent,
+      slope,
+      optimizeTilt,
+      allowance: { topAboveEndDeg: topAllowance, bottomBeforeStartDeg: bottomAllowance },
+    });
   }
   const rows: [string, (s: OptimizeScore) => string][] = [
     ['Frente–fundo, banda larga (dB)', (s) => db(s.broadband.spread)],
@@ -69,7 +77,33 @@ export function Optimize({
         <summary>Avançado</summary>
         <label>
           <input type="checkbox" checked={coherent} onChange={(e) => setCoherent(e.target.checked)} /> Ângulos coerentes
-          (curva em J, salto máximo de 3°, mira dentro da plateia; caixa de cima até 3° acima do fim)
+          (curva em J, salto máximo de 3°, mira dentro da plateia)
+        </label>
+        <label>
+          Caixa de cima: até{' '}
+          <input
+            type="number"
+            min={0}
+            max={10}
+            step={0.5}
+            value={topAllowance}
+            disabled={!coherent}
+            onChange={(e) => setTopAllowance(Math.max(0, Number(e.target.value)))}
+          />
+          ° acima do fim da plateia
+        </label>
+        <label>
+          Caixa da base: até{' '}
+          <input
+            type="number"
+            min={0}
+            max={10}
+            step={0.5}
+            value={bottomAllowance}
+            disabled={!coherent}
+            onChange={(e) => setBottomAllowance(Math.max(0, Number(e.target.value)))}
+          />
+          ° antes do início da plateia
         </label>
         <label>
           <input type="checkbox" checked={optimizeTilt} onChange={(e) => setOptimizeTilt(e.target.checked)} /> Otimizar
@@ -122,6 +156,11 @@ export function Optimize({
               </tr>
             </tbody>
           </table>
+          {result.frontRowDeg > FRONT_ROW_HINT_DEG && (
+            <p className="warn" role="status">
+              Primeiras filas muito abaixo do array: considere front fills ou subir o início da cobertura.
+            </p>
+          )}
           {result.warnings.map((w) => (
             <p key={w} className="warn" role="status">
               {w}
