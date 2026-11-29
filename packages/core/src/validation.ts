@@ -1,12 +1,16 @@
 import { z } from 'zod';
-import { exact24thOctave, predictFarField, powerSum, ENGINE_VERSION } from './acoustics';
-import type { ArrayConfig, CalculationOptions, SpeakerModel } from './types';
+import { exact24thOctave, predictFarField, predictTone, powerSum, ENGINE_VERSION } from './acoustics';
+import type { ArrayConfig, CalculationOptions, SpeakerModel, Venue } from './types';
 
 /**
  * Reference cases read from the EASE GLL Viewer (balloon "at 100 m", no air absorption,
  * referred to 1 m). The case file says "compute at 100 m and add 40 dB", but the EASE values
- * behave as a far-field (Fraunhofer) balloon: an exact sum at 100 m loses up to 2 dB at
- * 16 kHz for 8 straight boxes, which EASE does not. So we compare with predictFarField.
+ * behave as a far-field (Fraunhofer) balloon: taken on axis from the same 100 m balloon around
+ * the frame origin, 8 straight boxes would be ~10 dB low at 8–16 kHz, which EASE is not.
+ * So sensitivities use predictFarField.
+ * The vertical polars come from the EASE balloon itself, calculated at 100 m (Calculation
+ * Parameters → Distance 100 m, confirmed by the user in EASE) around the array origin (frame
+ * reference point), so they are computed with the exact sum at 100 m and normalized.
  */
 const levels = z.record(z.string(), z.number());
 const tolerance = z
@@ -43,6 +47,8 @@ export interface ValidationCheck {
   tolerance: number;
   unit: 'dB' | '°';
   pass: boolean;
+  /** Reported but not counted in the case result (no tolerance for it in the case file). */
+  informative?: boolean;
 }
 export interface ValidationCaseResult {
   id: string;
@@ -79,6 +85,33 @@ function caseConfig(model: SpeakerModel, c: EaseCase): ArrayConfig {
     splayDeg,
     mounting: 'flown',
   };
+}
+
+const POLAR_DISTANCE_M = 100;
+const freeField: Venue = {
+  name: 'Campo livre',
+  temperatureC: 20,
+  humidityPct: 50,
+  listenerHeightM: 1.2,
+  stageFrontX: 0,
+  audience: [{ startX: 1, startY: 0, endX: 2, endY: 0 }],
+};
+/** Exact coherent levels at 100 m from the array origin for EASE angles (negative = down). */
+function polarAt100m(
+  model: SpeakerModel,
+  config: ArrayConfig,
+  frequencyHz: number,
+  easeAnglesDeg: number[],
+  calc: CalculationOptions,
+) {
+  const points = easeAnglesDeg.map((a) => {
+    const rad = (-a * Math.PI) / 180;
+    return {
+      x: config.positionX + POLAR_DISTANCE_M * Math.cos(rad),
+      y: config.trimHeightM - POLAR_DISTANCE_M * Math.sin(rad),
+    };
+  });
+  return Array.from(predictTone(model, config, freeField, frequencyHz, points, false, calc));
 }
 
 /**
@@ -159,16 +192,27 @@ export function runEaseCase(model: SpeakerModel, c: EaseCase): ValidationCaseRes
   for (const [nominal, reference] of Object.entries(c.verticalPolarNormalized ?? {})) {
     const f = Number(nominal);
     const angles = reference.map((p) => p.angleDeg);
-    const raw = referredTo1m(model, config, grid24(f), angles.map((a) => -a), sens); // EASE: negative = down
+    const raw = polarAt100m(model, config, grid24(f), angles, sens);
     const top = Math.max(...raw);
     const ours = lobeShape(angles.map((angleDeg, i) => ({ angleDeg, levelDb: raw[i] - top })));
     const ease = lobeShape(reference);
     checks.push(check(`Polar ${f} Hz — pico`, ease.peakDeg, ours.peakDeg, POLAR_TOLERANCE_DEG, '°'));
     checks.push(check(`Polar ${f} Hz — largura −6 dB`, ease.widthDeg, ours.widthDeg, POLAR_TOLERANCE_DEG, '°'));
+    // Point-by-point shape within 10 dB of the peak: informative only (cases.json defines
+    // tolerances for the peak and the −6 dB width).
+    let sum = 0,
+      n = 0;
+    reference.forEach((p, i) => {
+      if (p.levelDb < -10) return;
+      sum += (raw[i] - top - p.levelDb) ** 2;
+      n++;
+    });
+    const rms = Math.sqrt(sum / Math.max(1, n));
+    checks.push({ ...check(`Polar ${f} Hz — RMS até −10 dB (informativo)`, 0, rms, 1, 'dB'), informative: true });
   }
   if (!headline) headline = checks[0];
   if (!headline) throw new Error(`Caso ${c.id}: sem valores de referência.`);
-  return { id: c.id, title: titles[c.id] ?? c.id, headline, checks, pass: checks.every((k) => k.pass) };
+  return { id: c.id, title: titles[c.id] ?? c.id, headline, checks, pass: checks.every((k) => k.informative || k.pass) };
 }
 
 export function runEaseValidation(model: SpeakerModel, input: unknown): ValidationReport {

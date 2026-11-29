@@ -100,3 +100,36 @@ describe('convenção de fase nos dois caminhos', () => {
     points.forEach((_, i) => expect(Math.abs(a[i] - b[i])).toBeLessThan(0.1));
   });
 });
+
+describe('fase com passo grande e atraso', () => {
+  test('passo ≤ 90° desembrulha; passo maior interpola o fasor', async () => {
+    const { interpolatePhase } = await import('../src/directivity');
+    expect(interpolatePhase(0.1, 0.5, 0.5)).toBeCloseTo(0.3, 12);
+    const p = interpolatePhase(0, (170 * Math.PI) / 180, 0.5);
+    expect(p).toBeCloseTo((85 * Math.PI) / 180, 12); // symmetric phasors: bisector
+    const q = interpolatePhase(0, (170 * Math.PI) / 180, 0.25);
+    expect(Math.atan2(Math.sin(q), Math.cos(q))).toBeCloseTo(Math.atan2(0.25 * Math.sin((170 * Math.PI) / 180), 0.75 + 0.25 * Math.cos((170 * Math.PI) / 180)), 12);
+  });
+  test('o atraso por ângulo vira −2π·f·τ exatamente, fora da grade de frequências', () => {
+    const tau = 100; // µs at 10°
+    const model = withDirectivity({
+      plane: 'vertical',
+      symmetric: true,
+      freqHz: [1000, 2000],
+      angleDeg: [0, 10],
+      levelDb: [
+        [0, 0],
+        [0, 0],
+      ],
+      phaseDeg: [
+        [0, 0],
+        [0, 0],
+      ],
+      delayUs: [0, tau],
+    });
+    const f = 1414.2;
+    const phase = directivitySampler(model, [10, 5])(f).phase!;
+    expect(phase[0]).toBeCloseTo(-2 * Math.PI * f * tau * 1e-6, 12);
+    expect(phase[1]).toBeCloseTo(-2 * Math.PI * f * (tau / 2) * 1e-6, 12);
+  });
+});

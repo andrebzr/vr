@@ -211,10 +211,11 @@ function calculate(
             db = base + gainDb[idx] - air * r;
           const amp = linearPressure(db) * invR[idx];
           // The sum uses e^{+jkr} (conjugate convention), so the directivity phase φ of
-          // H·e^{−jkr} enters as −φ; |φ| < 3π (±180° plus interpolation), and +2·phaseSize keeps the index positive.
+          // H·e^{−jkr} enters as −φ; φ may be large (delay term),
+          // so it is reduced mod 2π first; +2·phaseSize then keeps the index positive.
           // ToInt32 wraps mod 2^32, so the low 16 bits stay exact while phaseStep·r < 2^53.
           const phase =
-            (phaseStep * r - (dirPhase ? dirPhase[idx] * radToIndex : 0) + 2 * phaseSize + 0.5) &
+            (phaseStep * r - (dirPhase ? (dirPhase[idx] % (2 * Math.PI)) * radToIndex : 0) + 2 * phaseSize + 0.5) &
             phaseMask;
           real += amp * sine[(phase + phaseSize / 4) & phaseMask];
           imag += amp * sine[phase];

@@ -43,8 +43,8 @@ describe('VR210FULL da biblioteca', () => {
   afterAll(async () => {
     await db.delete();
   });
-  test('carrega o modelo v5 e os 241 pontos no eixo (VR210FULL_v2.gll)', () => {
-    expect(model).toMatchObject({ ...fixture, version: 5 });
+  test('carrega o modelo v6 e os 241 pontos no eixo (VR210FULL_v2.gll)', () => {
+    expect(model).toMatchObject({ ...fixture, version: 6 });
     const csv = readFileSync(
       new URL(
         '../fixtures/VR210FULL/source/vr210-onaxis-241pt-v2.csv',
@@ -152,7 +152,7 @@ test.each([fixture.id, 'c9970222-45ab-47f0-97e7-70c88fba690d'])(
       });
       legacy.close();
       const model = await loadVr210(db);
-      expect(model).toMatchObject({ ...fixture, version: 5 });
+      expect(model).toMatchObject({ ...fixture, version: 6 });
       expect(await db.speakerModels.get(generic.id)).toEqual(generic);
       const edited = await db.saveModel({
         ...model,
@@ -168,8 +168,8 @@ test.each([fixture.id, 'c9970222-45ab-47f0-97e7-70c88fba690d'])(
   },
 );
 
-test('atualiza a VR210FULL v3 de um banco versão 3 para a v5 sem duplicar', async () => {
-  const name = 'vr210-upgrade-v3-v5';
+test('atualiza a VR210FULL v3 de um banco versão 3 para a v6 sem duplicar', async () => {
+  const name = 'vr210-upgrade-v3-v6';
   const legacy = new Dexie(name);
   legacy.version(1).stores({ speakerModels: 'id,manufacturer,model', projects: 'id,name' });
   legacy.version(2).stores({ modelDrafts: 'id' });
@@ -180,7 +180,7 @@ test('atualiza a VR210FULL v3 de um banco versão 3 para a v5 sem duplicar', asy
     legacy.close();
     const models = await db.speakerModels.where('model').equals('VR210FULL').toArray();
     expect(models).toHaveLength(1);
-    expect(models[0].version).toBe(5);
+    expect(models[0].version).toBe(6);
     expect(models[0].directivity?.freqHz).toHaveLength(241);
     expect(models[0].maxInputVoltageDbV).toHaveLength(241);
   } finally {
@@ -198,8 +198,9 @@ test('importa a diretividade vertical de 1° com fase (VR210FULL_v2.gll)', () =>
   // Conferido no LEIAME: V, 8 kHz, 5° = −7,71 dB.
   expect(d.levelDb[f][5]).toBeCloseTo(-7.71, 2);
   expect(d.levelDb[f][0]).toBe(0);
-  // Phase is left out until its decoding is verified (docs/DECISIONS.md).
-  expect(d.phaseDeg).toBeUndefined();
+  // Total phase (residual − 2π·f·delay), relative to the axis.
+  expect(d.phaseDeg![f][0]).toBe(0);
+  expect(d.phaseDeg).toHaveLength(241);
 });
 test('a diretividade compacta é igual à importada do CSV do GLL', () => {
   const csv = readFileSync(
@@ -211,23 +212,27 @@ test('a diretividade compacta é igual à importada do CSV do GLL', () => {
   const compact = vr210Full().directivity!;
   expect(compact.freqHz).toEqual(full.freqHz);
   expect(compact.angleDeg).toEqual(full.angleDeg);
-  expect(compact.levelDb).toEqual(full.levelDb);
+  // JSON writes −0 as 0; compare values, not signed zeros.
+  const z = (m: number[][] | undefined) => m?.map((row) => row.map((v) => v + 0));
+  expect(z(compact.levelDb)).toEqual(z(full.levelDb));
+  expect(z(compact.phaseDeg)).toEqual(z(full.phaseDeg));
   expect(importDirectivity(csv, { phase: false }).phaseDeg).toBeUndefined();
 });
-test('acrescenta a diretividade a uma VR210FULL editada que já está na versão 5', async () => {
-  const name = 'vr210-edited-v5';
+test('acrescenta a diretividade a uma VR210FULL editada que já está na versão 6', async () => {
+  const name = 'vr210-edited-v6';
   const legacy = new Dexie(name);
   legacy.version(1).stores({ speakerModels: 'id,manufacturer,model', projects: 'id,name' });
   legacy.version(2).stores({ modelDrafts: 'id' });
   legacy.version(3).stores({});
   legacy.version(4).stores({});
+  legacy.version(5).stores({});
   const db = new Library(name);
   try {
-    await legacy.table('speakerModels').add({ ...vr210Full(), directivity: undefined, version: 5, notes: 'editado' });
+    await legacy.table('speakerModels').add({ ...vr210Full(), directivity: undefined, version: 6, notes: 'editado' });
     legacy.close();
     const [model] = await db.speakerModels.where('model').equals('VR210FULL').toArray();
     expect(model.notes).toBe('editado');
-    expect(model.version).toBe(6);
+    expect(model.version).toBe(7);
     expect(model.directivity?.freqHz).toHaveLength(241);
   } finally {
     legacy.close();
@@ -249,4 +254,32 @@ test('rejeita CSV de diretividade sem cabeçalho ou com número inválido', () =
       ['plane,freqHz,angleDeg,levelDb,phaseDeg', 'V,1000,0,0,0', 'V,1000,1,0,0', 'V,2000,0,0,0'].join('\n'),
     ),
   ).toThrow(/Grade de ângulos/);
+});
+
+test('entre ângulos da grade, a fase segue a fase total do GLL mesmo com salto de atraso', async () => {
+  const { directivitySampler } = await import('../../core/src/directivity');
+  const rows = readFileSync(
+    new URL('../fixtures/VR210FULL/source/ease-v2/polar-1deg-fase.csv', import.meta.url),
+    'utf8',
+  )
+    .trim()
+    .split(/\r?\n/)
+    .slice(1)
+    .map((r) => r.split(','));
+  const total = (f: number, a: number) =>
+    Number(rows.find((r) => r[0] === 'V' && Math.abs(Number(r[1]) - f) < 0.01 && Number(r[2]) === a)![4]);
+  const model = vr210Full();
+  for (const [f, a] of [
+    [4000, 28],
+    [4000, 54],
+    [2593.679, 54],
+  ]) {
+    const p0 = total(f, a),
+      p1 = total(f, a + 1);
+    const step = ((((p1 - p0 + 180) % 360) + 360) % 360) - 180;
+    const expected = p0 + step / 2;
+    const got = (directivitySampler(model, [a + 0.5])(f).phase![0] * 180) / Math.PI;
+    const err = ((((got - expected + 180) % 360) + 360) % 360) - 180;
+    expect(Math.abs(err), `${f} Hz, ${a + 0.5}°`).toBeLessThanOrEqual(5);
+  }
 });

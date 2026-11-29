@@ -8,9 +8,9 @@ export const legacyVr210Id = 'c9970222-45ab-47f0-97e7-70c88fba690d';
 export function vr210Full() {
   return speakerModelSchema.parse({
     ...fixture,
-    // v5: vertical directivity at 1° and 241 bands (level only) from VR210FULL_v2.gll.
-    // Built by packages/db/scripts/vr210-directivity.mjs; phase left out until its decoding is verified.
-    version: 5,
+    // v6: vertical directivity at 1° and 241 bands with total phase (incl. each response's delay)
+    // from VR210FULL_v2.gll. Built by packages/db/scripts/vr210-directivity.mjs.
+    version: 6,
     sourceType: 'measured-point',
     onAxisResponse: importOnAxisResponse(onAxisCsv),
     directivity,

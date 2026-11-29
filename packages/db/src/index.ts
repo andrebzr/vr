@@ -48,7 +48,7 @@ export class Library extends Dexie {
       if (!current || current.version < model.version) await models.put(model);
       // A user edit bumps the version (prior + 1), so an edited v4 may already be at 5 without
       // the factory directivity: add it and keep the user's other edits.
-      else if (model.directivity && !current.directivity)
+      else if (model.directivity && (!current.directivity || (model.directivity.phaseDeg && !current.directivity.phaseDeg)))
         await models.put({ ...current, directivity: model.directivity, version: current.version + 1 });
       await models.delete(legacyVr210Id);
       // Projects keep their embedded model/version so old calculations remain reproducible.
@@ -58,6 +58,8 @@ export class Library extends Dexie {
     this.version(4).stores({}).upgrade(seedVr210);
     // v5 of the VR210FULL: complex vertical directivity at 1° with phase.
     this.version(5).stores({}).upgrade(seedVr210);
+    // v6 of the VR210FULL: total phase (with delay) in the directivity.
+    this.version(6).stores({}).upgrade(seedVr210);
     this.on('populate', tx => tx.table('speakerModels').add(vr210Full()));
   }
   async saveModel(input: unknown) {

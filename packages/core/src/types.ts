@@ -20,7 +20,9 @@ export const bandDataSchema = z.object({
 const increasing = (v: number[]) => v.every((x, i) => i === 0 || x > v[i - 1]);
 /**
  * High-resolution complex directivity of one box in one plane, relative to the axis
- * (0 dB, 0°). levelDb[f][a] and phaseDeg[f][a] (wrapped −180..180) follow freqHz × angleDeg.
+ * (0 dB, 0°). levelDb[f][a] and phaseDeg[f][a] follow freqHz × angleDeg.
+ * With `delayUs` (one delay per angle, as stored in a GLL), phaseDeg is the residual phase and
+ * the total phase is phaseDeg − 360·f·delayUs·1e-6, evaluated exactly at each frequency.
  * `symmetric`: angleDeg spans 0..180 and the pattern is the same above and below the axis.
  * Phase follows the measurement convention H = |H|·e^{+jφ} with p ∝ H·e^{−jkr}.
  */
@@ -32,6 +34,7 @@ export const directivitySchema = z
     angleDeg: z.array(number.min(-180).max(180)).min(2).refine(increasing, 'Ângulos fora de ordem.'),
     levelDb: z.array(z.array(number)),
     phaseDeg: z.array(z.array(number)).optional(),
+    delayUs: z.array(number).optional(),
     source: z.string().optional(),
   })
   .refine(
@@ -40,7 +43,8 @@ export const directivitySchema = z
       d.levelDb.every((row) => row.length === d.angleDeg.length) &&
       (!d.phaseDeg ||
         (d.phaseDeg.length === d.freqHz.length &&
-          d.phaseDeg.every((row) => row.length === d.angleDeg.length))),
+          d.phaseDeg.every((row) => row.length === d.angleDeg.length))) &&
+      (!d.delayUs || (!!d.phaseDeg && d.delayUs.length === d.angleDeg.length)),
     'Dimensões da diretividade incompatíveis.',
   )
   .refine((d) => !d.symmetric || (d.angleDeg[0] === 0 && d.angleDeg.at(-1)! <= 180), 'Diretividade simétrica deve ir de 0° a 180°.');

@@ -91,15 +91,19 @@ export function importDirectivity(
   { source, phase = true }: { source?: string; phase?: boolean } = {},
 ): Directivity {
   const rows = csv.trim().replace(/^\uFEFF/, '').split(/\r?\n/);
-  if (rows[0].trim() !== 'plane,freqHz,angleDeg,levelDb,phaseDeg')
-    throw new Error('Linha 1: esperado plane,freqHz,angleDeg,levelDb,phaseDeg.');
+  // Optional 6th column delayUs: informative, phaseDeg already includes the delay.
+  const header = rows[0].trim();
+  const columns = header === 'plane,freqHz,angleDeg,levelDb,phaseDeg,delayUs' ? 6 : 5;
+  if (columns === 5 && header !== 'plane,freqHz,angleDeg,levelDb,phaseDeg')
+    throw new Error('Linha 1: esperado plane,freqHz,angleDeg,levelDb,phaseDeg[,delayUs].');
   const byFreq = new Map<number, Map<number, [number, number]>>();
+  const delays = new Map<number, number>();
   rows.slice(1).forEach((row, i) => {
     const cells = row.split(',').map((cell) => cell.trim());
-    if (cells.length !== 5) throw new Error(`Linha ${i + 2}: quantidade de campos incorreta.`);
+    if (cells.length !== columns) throw new Error(`Linha ${i + 2}: quantidade de campos incorreta.`);
     if (cells[0] !== 'V') return;
-    const [freqHz, angleDeg, levelDb, phaseDeg] = cells.slice(1).map(Number);
-    [freqHz, angleDeg, levelDb, phaseDeg].forEach((v, j) => {
+    const [freqHz, angleDeg, levelDb, phaseDeg, delayUs = 0] = cells.slice(1).map(Number);
+    [freqHz, angleDeg, levelDb, phaseDeg, delayUs].forEach((v, j) => {
       if (!Number.isFinite(v)) throw new Error(`Linha ${i + 2}, coluna ${j + 2}: número inválido.`);
     });
     if (freqHz <= 0) throw new Error(`Linha ${i + 2}, coluna 2: frequência inválida.`);
@@ -107,7 +111,13 @@ export function importDirectivity(
     let angles = byFreq.get(freqHz);
     if (!angles) byFreq.set(freqHz, (angles = new Map()));
     if (angles.has(angleDeg)) throw new Error(`Linha ${i + 2}: ângulo ${angleDeg}° repetido em ${freqHz} Hz.`);
-    angles.set(angleDeg, [levelDb, phaseDeg]);
+    const known = delays.get(angleDeg);
+    if (known !== undefined && known !== delayUs)
+      throw new Error(`Linha ${i + 2}, coluna 6: atraso diferente para o ângulo ${angleDeg}°.`);
+    delays.set(angleDeg, delayUs);
+    // Residual phase = total + 360·f·τ (the engine re-applies the delay term exactly).
+    const residual = phaseDeg + 360 * freqHz * delayUs * 1e-6;
+    angles.set(angleDeg, [levelDb, ((((residual + 180) % 360) + 360) % 360) - 180]);
   });
   const freqHz = [...byFreq.keys()].sort((a, b) => a - b);
   if (freqHz.length < 2) throw new Error('Plano vertical sem frequências suficientes.');
@@ -130,6 +140,7 @@ export function importDirectivity(
     angleDeg,
     levelDb: rowsFor(0),
     phaseDeg: phase ? rowsFor(1) : undefined,
+    delayUs: phase && columns === 6 ? angleDeg.map((a) => delays.get(a)!) : undefined,
     source,
   });
 }
