@@ -1,0 +1,28 @@
+:root {
+  color-scheme: dark;
+  --bg: #080d13;
+  --panel: #10161d;
+  --panel-header: #0e243e;
+  --input: #0b1118;
+  --kpi: #181f27;
+  --border: #1f2a36;
+  --control-border: #475969;
+  --text: #e6edf5;
+  --text-dim: #8a98a8;
+  --accent: #00ccff;
+  --accent-strong: #1b6fe0;
+  --nav-active: #123a66;
+  --ok: #22c55e;
+  --warn: #f5b041;
+  --bad: #ef4444;
+  --radius: 6px;
+  --scene-bg: #09131d;
+  --scene-guide: #152330;
+  --scene-floor: #102d40;
+  --scene-grid: #30566d;
+  --scene-cabinet: #86daf4;
+  --scene-side: #407791;
+  --scene-ray: #508dab;
+  --font-ui: 'Inter Variable', 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono Variable', Consolas, monospace;
+}

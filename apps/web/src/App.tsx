@@ -1,8 +1,34 @@
+import {
+  Activity,
+  AudioLines,
+  AudioWaveform,
+  Box,
+  Boxes,
+  Building2,
+  CheckCircle2,
+  ChevronRight,
+  CircleAlert,
+  Clock3,
+  FileText,
+  Folder,
+  Layers,
+  Ruler,
+  Settings2,
+  SlidersHorizontal,
+  Speaker,
+  Thermometer,
+  TrendingDown,
+  TrendingUp,
+  Sigma,
+  X,
+} from 'lucide-react';
+import { AppShell, MetricCard, Panel, type Page } from './components/AppShell';
+import { NumberField as Field } from './components/NumberField';
 import { wrap, releaseProxy } from 'comlink';
 import type { CoverageWorker } from './worker';
 import { DistancePlot } from './DistancePlot';
 import { create } from 'zustand';
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { db, projectSchema, type Project, type ModelDraft } from '@lap/db';
 import { geometry } from '@lap/core/geometry';
 import { type SpeakerModel } from '@lap/core';
@@ -47,46 +73,6 @@ function download(name: string, value: unknown) {
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-function Field({
-  label,
-  value,
-  onChange,
-  min,
-  max,
-  step = 'any',
-}: {
-  label: string;
-  value: number;
-  onChange: (v: number) => void;
-  min?: number;
-  max?: number;
-  step?: number | string;
-}) {
-  const [draft, setDraft] = useState(String(value));
-  useEffect(() => setDraft(String(value)), [value]);
-  return (
-    <label className="field">
-      {label}
-      <input
-        type="number"
-        value={draft}
-        min={min}
-        max={max}
-        step={step}
-        required
-        onBlur={() => setDraft(String(value))}
-        onChange={(e) => {
-          setDraft(e.target.value);
-          if (
-            e.target.validity.valid &&
-            Number.isFinite(e.target.valueAsNumber)
-          )
-            onChange(e.target.valueAsNumber);
-        }}
-      />
-    </label>
-  );
-}
 const useProject = create<{
   project: Project;
   setProject: (p: Project) => void;
@@ -99,10 +85,10 @@ export function App() {
     [notice, message] = useState(''),
     [projects, setProjects] = useState<Project[]>([]),
     [models, setModels] = useState<SpeakerModel[]>([]);
-  const [page, setPage] = useState<'simulator' | 'library'>('simulator');
+  const [page, setPage] = useState<Page>('maps');
   const [initialReference, setInitialReference] = useState(false);
   const [storedDraft, setStoredDraft] = useState<ModelDraft>();
-  const [inspector, setInspector] = useState<'array' | 'venue'>('array');
+  const [predictionError, setPredictionError] = useState('');
   const { model, array, venue, layout } = project;
   async function refresh() {
     setProjects(await db.projects.toArray());
@@ -113,7 +99,7 @@ export function App() {
     void run(async () => {
       await refresh();
       setInitialReference(reference);
-      setPage('library');
+      setPage('system');
     });
   }
   async function run(action: () => Promise<void>) {
@@ -128,6 +114,7 @@ export function App() {
   }, []);
   useEffect(() => {
     setLevels(undefined);
+    setPredictionError('');
     const worker = new Worker(new URL('./worker.ts', import.meta.url), {
       type: 'module',
     });
@@ -140,7 +127,7 @@ export function App() {
           if (active) setLevels(levels);
         })
         .catch((e) => {
-          if (active) message(String(e));
+          if (active) setPredictionError(String(e));
         });
     }, 150);
     return () => {
@@ -185,454 +172,613 @@ export function App() {
   const rig = geometry(model, array);
   const max = levels?.reduce((a, b) => Math.max(a, b), -Infinity),
     min = levels?.reduce((a, b) => Math.min(a, b), Infinity);
+
+  function navigate(destination: Page) {
+    if (destination === page) return;
+    if (destination === 'system') openLibrary(model.id === generic.id);
+    else setPage(destination);
+  }
+  const levelLabel = (value?: number) =>
+    value === undefined
+      ? '—'
+      : value.toLocaleString('pt-BR', {
+          maximumFractionDigits: 1,
+          minimumFractionDigits: 1,
+        });
+  const projectPanel = (
+    <Panel title="Projeto" icon={Folder}>
+      <label className="field">
+        Nome do projeto
+        <input
+          value={project.name}
+          onChange={(e) => setProject({ ...project, name: e.target.value })}
+        />
+      </label>
+
+      <button className="text-action" onClick={() => navigate('project')}>
+        Arquivos do projeto <ChevronRight size={14} />
+      </button>
+    </Panel>
+  );
+  const venuePanel = (
+    <Panel title="Recinto" icon={Building2}>
+      <div className="data-row">
+        <span>Plateia</span>
+        <strong>{venue.name}</strong>
+      </div>
+      <Field
+        label="Altura do ouvinte (m)"
+        value={venue.listenerHeightM}
+        min={0.01}
+        onChange={(listenerHeightM) =>
+          setProject({
+            ...project,
+            venue: { ...venue, listenerHeightM },
+          })
+        }
+      />
+
+      <details className="segment-editor">
+        <summary>
+          Segmentos da plateia <span>{venue.audience.length}</span>
+        </summary>
+        {venue.audience.map((s, i) => (
+          <fieldset key={i}>
+            <legend>{s.label || 'Segmento ' + (i + 1)}</legend>
+            {(['startX', 'endX', 'startY', 'endY'] as const).map((k, j) => (
+              <Field
+                key={k}
+                label={
+                  [
+                    'Início (m)',
+                    'Fim (m)',
+                    'Altura inicial (m)',
+                    'Altura final (m)',
+                  ][j]
+                }
+                value={s[k]}
+                min={k === 'endX' ? s.startX + 0.001 : undefined}
+                max={k === 'startX' ? s.endX - 0.001 : undefined}
+                onChange={(v) =>
+                  setProject({
+                    ...project,
+                    venue: {
+                      ...venue,
+                      audience: venue.audience.map((seg, n) =>
+                        n === i ? { ...seg, [k]: v } : seg,
+                      ) as typeof venue.audience,
+                    },
+                  })
+                }
+              />
+            ))}
+          </fieldset>
+        ))}
+        <button
+          onClick={() => {
+            const last = venue.audience.at(-1)!;
+            setProject({
+              ...project,
+              venue: {
+                ...venue,
+                audience: [
+                  ...venue.audience,
+                  {
+                    startX: last.endX,
+                    endX: last.endX + 10,
+                    startY: last.endY,
+                    endY: last.endY,
+                  },
+                ],
+              },
+            });
+          }}
+        >
+          Adicionar segmento
+        </button>
+      </details>
+    </Panel>
+  );
+  const systemPanel = (
+    <Panel title="Sistema" icon={Speaker}>
+      <label className="field">
+        Modelo
+        <select
+          value={model.id}
+          onChange={(e) => {
+            const m = models.find((v) => v.id === e.target.value);
+            if (m) chooseModel(m);
+            else if (e.target.value === vr210Id) openLibrary(true);
+          }}
+        >
+          <option value={model.id}>{model.model}</option>
+          {model.id !== vr210Id && !models.some((m) => m.id === vr210Id) && (
+            <option value={vr210Id}>VR210FULL · completar cadastro</option>
+          )}
+          {models
+            .filter((m) => m.id !== model.id)
+            .map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.model}
+              </option>
+            ))}
+        </select>
+      </label>
+
+      <button className="wide-action" onClick={() => openLibrary(false)}>
+        <Settings2 size={15} />
+        Configurar caixa
+      </button>
+    </Panel>
+  );
+  const climatePanel = (
+    <Panel title="Condições de cálculo" icon={Thermometer}>
+      <Field
+        label="Temperatura (°C)"
+        value={venue.temperatureC}
+        min={-273.14}
+        onChange={(temperatureC) =>
+          setProject({
+            ...project,
+            venue: { ...venue, temperatureC },
+          })
+        }
+      />
+      <Field
+        label="Umidade relativa (%)"
+        min={0}
+        max={100}
+        value={venue.humidityPct}
+        onChange={(humidityPct) =>
+          setProject({ ...project, venue: { ...venue, humidityPct } })
+        }
+      />
+    </Panel>
+  );
+  const bandPanel = (
+    <Panel title="Frequência / Métrica" icon={AudioLines}>
+      <div className="data-row">
+        <span>Métrica</span>
+        <strong>SPL (dB)</strong>
+      </div>
+      <label className="field">
+        Frequência
+        <select
+          value={frequency}
+          onChange={(e) => setFrequency(Number(e.target.value))}
+        >
+          <option value={0}>Banda larga · plana</option>
+          <option value={-1}>Banda larga · A</option>
+          <option value={-2}>Banda larga · ruído rosa</option>
+          {model.bands.map((b) => (
+            <option key={b.freqHz} value={b.freqHz}>
+              {b.freqHz} Hz
+            </option>
+          ))}
+        </select>
+      </label>
+    </Panel>
+  );
+  const arrayPanel = (
+    <Panel title="Array" icon={Boxes}>
+      <Field
+        label="Caixas por array"
+        commitOnBlur
+        min={1}
+        max={model.maxBoxesPerArray}
+        step={1}
+        value={array.boxCount}
+        onChange={(boxCount) =>
+          updateArray({
+            boxCount,
+            splayDeg: Array.from(
+              { length: boxCount - 1 },
+              (_, i) => array.splayDeg[i] ?? model.allowedSplayDeg[0],
+            ),
+          })
+        }
+      />
+      <Field
+        label="Altura do bumper (m)"
+        min={0.01}
+        value={array.trimHeightM}
+        onChange={(trimHeightM) => updateArray({ trimHeightM })}
+      />
+      <Field
+        label="Inclinação do bumper (°)"
+        min={model.bumper.tiltRangeDeg[0]}
+        max={model.bumper.tiltRangeDeg[1]}
+        value={array.bumperTiltDeg}
+        onChange={(bumperTiltDeg) => updateArray({ bumperTiltDeg })}
+      />
+
+      <label className="field">
+        Implantação
+        <select
+          value={layout.mode}
+          onChange={(e) =>
+            setProject({
+              ...project,
+              layout:
+                e.target.value === 'lr'
+                  ? { mode: 'lr', spacingM: 12 }
+                  : { mode: 'single' },
+            })
+          }
+        >
+          <option value="single">Array único</option>
+          <option value="lr">Par L/R</option>
+        </select>
+      </label>
+      {layout.mode === 'lr' && (
+        <Field
+          label="Distância L/R entre centros (m)"
+          min={0.001}
+          value={layout.spacingM}
+          onChange={(spacingM) =>
+            setProject({
+              ...project,
+              layout: { mode: 'lr', spacingM },
+            })
+          }
+        />
+      )}
+
+      {page === 'maps' && (
+        <button className="text-action" onClick={() => navigate('array')}>
+          Editar ângulos <ChevronRight size={14} />
+        </button>
+      )}
+    </Panel>
+  );
+  const rigPanel = (
+    <Panel title="Suspensão" icon={Layers}>
+      <div className="data-row">
+        <span>Massa por array</span>
+        <strong>{rig.weight.toLocaleString('pt-BR')} kg</strong>
+      </div>
+      <p className={rig.withinLoad ? 'load-ok' : 'load-warning'}>
+        {rig.withinLoad ? (
+          <CheckCircle2 size={15} />
+        ) : (
+          <CircleAlert size={15} />
+        )}
+        {rig.withinLoad
+          ? 'Dentro do limite de carga'
+          : 'Carga acima do limite cadastrado'}
+      </p>
+    </Panel>
+  );
+  const plot = levels ? (
+    <DistancePlot venue={venue} levels={levels} />
+  ) : (
+    <p role="status">{predictionError || 'Calculando…'}</p>
+  );
+  const predictionState = predictionError
+    ? 'Falha na predição'
+    : levels
+      ? 'Predição concluída'
+      : 'Calculando…';
+  const title =
+    page === 'project'
+      ? 'Projeto'
+      : page === 'system'
+        ? 'Biblioteca de caixas'
+        : page === 'results'
+          ? 'Resultados'
+          : page === 'report'
+            ? 'Relatório'
+            : 'Array';
   return (
     <>
-      <header className="appbar">
-        <div className="brand">
-          <span className="brand-mark" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-          </span>
-          Line Array Predictor
-        </div>
-        <nav aria-label="Área de trabalho">
-          <button
-            aria-current={page === 'simulator' ? 'page' : undefined}
-            onClick={() => setPage('simulator')}
-          >
-            Simulador
-          </button>
-          <button
-            aria-current={page === 'library' ? 'page' : undefined}
-            onClick={() => {
-              if (page !== 'library') openLibrary(model.id === generic.id);
-            }}
-          >
-            Biblioteca de caixas
-          </button>
-        </nav>
-      </header>
-      <main>
-        <div className="workspace-head">
-          <div>
-            <p className="context">
-              {page === 'simulator'
-                ? 'Predição acústica'
-                : 'Equipamentos do projeto'}
-            </p>
-            <h1>
-              {page === 'simulator' ? project.name : 'Biblioteca de caixas'}
-            </h1>
-          </div>
-        </div>
-        {notice && (
-          <p role="status" className="notice">
-            {notice}
-            <button aria-label="Dispensar mensagem" onClick={() => message('')}>
-              ×
-            </button>
-          </p>
-        )}
-        {page === 'library' && (
-          <ModelForm
-            active={model}
-            initialReference={initialReference}
-            storedDraft={storedDraft}
-            models={models}
-            onRefresh={refresh}
-            download={download}
-            onSaved={(m) => {
-              chooseModel(m);
-              setPage('simulator');
-              message('Modelo salvo e aplicado ao projeto.');
-            }}
-          />
-        )}
-        <div hidden={page !== 'simulator'}>
-          <div className="tools project-tools">
-            <button
-              className="primary"
-              onClick={() =>
-                run(async () => {
-                  await db.saveProject(project);
-                  await refresh();
-                  message('Projeto salvo neste dispositivo.');
-                })
-              }
+      <AppShell
+        page={page}
+        onNavigate={navigate}
+        notice={
+          notice && (
+            <div role="status" className="notice">
+              {notice}
+              <button
+                aria-label="Dispensar mensagem"
+                onClick={() => message('')}
+              >
+                <X size={16} />
+              </button>
+            </div>
+          )
+        }
+        left={
+          <>
+            {projectPanel}
+            {venuePanel}
+            {systemPanel}
+            {climatePanel}
+          </>
+        }
+        right={
+          <>
+            {bandPanel}
+            {arrayPanel}
+            {rigPanel}
+            <Panel title="Subwoofers" icon={Box}>
+              <div className="data-row">
+                <span>Configuração</span>
+                <span className="pending">Em breve</span>
+              </div>
+            </Panel>
+          </>
+        }
+        footer={
+          <footer className="status-strip">
+            <div
+              className="prediction-state"
+              data-state={predictionError ? 'error' : levels ? 'ready' : 'busy'}
+              role="status"
+              title={predictionError || undefined}
             >
-              Salvar projeto
-            </button>
-            <button
-              onClick={() => download(project.name + '.lap.json', project)}
-            >
-              Exportar projeto
-            </button>
-            <label className="file">
-              Abrir arquivo
-              <input
-                type="file"
-                accept=".json"
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  if (f)
-                    void run(async () =>
-                      loadProject(
-                        projectSchema.parse(JSON.parse(await f.text())),
-                      ),
-                    );
-                  e.target.value = '';
-                }}
+              {predictionError ? (
+                <CircleAlert size={22} />
+              ) : levels ? (
+                <CheckCircle2 size={22} />
+              ) : (
+                <Clock3 size={22} />
+              )}
+              <div>
+                <strong>{predictionState}</strong>
+                <small>
+                  {model.model} ·{' '}
+                  {frequency > 0
+                    ? frequency.toLocaleString('pt-BR') + ' Hz'
+                    : 'Banda larga'}
+                </small>
+              </div>
+            </div>
+            <dl className="kpi-list">
+              <MetricCard
+                icon={AudioLines}
+                label="SPL médio"
+                value="—"
+                description="Média dos pontos da plateia. Indicador previsto para a etapa de métricas."
               />
-            </label>
-            <select
-              aria-label="Projetos salvos"
-              value=""
-              onChange={(e) => {
-                const p = projects.find((v) => v.id === e.target.value);
-                if (p) loadProject(projectSchema.parse(p));
-              }}
+              <MetricCard
+                icon={TrendingUp}
+                label="SPL máximo"
+                value={levelLabel(max)}
+                unit="dB"
+              />
+              <MetricCard
+                icon={TrendingDown}
+                label="SPL mínimo"
+                value={levelLabel(min)}
+                unit="dB"
+              />
+              <MetricCard
+                icon={Sigma}
+                label="Uniformidade (±dB)"
+                value="—"
+                description="±(SPL máximo − SPL mínimo)/2 dos pontos da plateia na métrica e frequência selecionadas. Indicador previsto para a etapa de métricas."
+              />
+              <MetricCard
+                icon={Ruler}
+                label="Profundidade coberta"
+                value="—"
+                description="Trecho da plateia dentro de −6 dB do SPL máximo. Indicador previsto para a etapa de métricas. Largura: Em breve."
+              />
+            </dl>
+          </footer>
+        }
+      >
+        {page === 'maps' ? (
+          <>
+            <section
+              className="main-scene panel"
+              aria-label="Implantação do array"
             >
-              <option value="">Projetos salvos</option>
-              {projects.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-            <button onClick={() => window.print()}>Imprimir / PDF</button>
-          </div>
-          <div className="layout">
-            <aside>
-              <h2>Configuração</h2>
-              <div className="switch">
+              <div className="scene-views">
                 <button
-                  aria-pressed={inspector === 'array'}
-                  onClick={() => setInspector('array')}
+                  aria-pressed={perspective}
+                  onClick={() => setPerspective(true)}
                 >
-                  Array
+                  <Box size={17} />
+                  Perspectiva
                 </button>
                 <button
-                  aria-pressed={inspector === 'venue'}
-                  onClick={() => setInspector('venue')}
+                  aria-pressed={!perspective}
+                  onClick={() => setPerspective(false)}
                 >
-                  Espaço
+                  <Ruler size={17} />
+                  Vista lateral
                 </button>
               </div>
-              <div hidden={inspector !== 'array'}>
-                <label className="field">
-                  Nome do projeto
-                  <input
-                    value={project.name}
-                    onChange={(e) =>
-                      setProject({ ...project, name: e.target.value })
-                    }
-                  />
-                </label>
-                <label className="field">
-                  Modelo
-                  <select
-                    value={model.id}
-                    onChange={(e) => {
-                      const m = models.find((v) => v.id === e.target.value);
-                      if (m) chooseModel(m);
-                      else if (e.target.value === vr210Id) openLibrary(true);
-                    }}
-                  >
-                    <option value={model.id}>{model.model}</option>
-                    {model.id !== vr210Id &&
-                      !models.some((m) => m.id === vr210Id) && (
-                        <option value={vr210Id}>
-                          VR210FULL · completar cadastro
-                        </option>
-                      )}
-                    {models
-                      .filter((m) => m.id !== model.id)
-                      .map((m) => (
-                        <option key={m.id} value={m.id}>
-                          {m.model}
-                        </option>
-                      ))}
-                  </select>
-                </label>
-                <label className="field">
-                  Implantação
-                  <select
-                    value={layout.mode}
-                    onChange={(e) =>
-                      setProject({
-                        ...project,
-                        layout:
-                          e.target.value === 'lr'
-                            ? { mode: 'lr', spacingM: 12 }
-                            : { mode: 'single' },
-                      })
-                    }
-                  >
-                    <option value="single">Array único</option>
-                    <option value="lr">Par L/R</option>
-                  </select>
-                </label>
-                {layout.mode === 'lr' && (
-                  <Field
-                    label="Distância L/R entre centros (m)"
-                    min={0.001}
-                    value={layout.spacingM}
-                    onChange={(spacingM) =>
-                      setProject({
-                        ...project,
-                        layout: { mode: 'lr', spacingM },
-                      })
-                    }
-                  />
-                )}
-                <Field
-                  label="Caixas por array"
-                  min={1}
-                  max={model.maxBoxesPerArray}
-                  step={1}
-                  value={array.boxCount}
-                  onChange={(boxCount) =>
-                    updateArray({
-                      boxCount,
-                      splayDeg: Array.from(
-                        { length: boxCount - 1 },
-                        (_, i) => array.splayDeg[i] ?? model.allowedSplayDeg[0],
-                      ),
-                    })
-                  }
+              <Viewport>
+                <Scene
+                  project={project}
+                  perspective={perspective}
+                  levels={levels}
                 />
-                <Field
-                  label="Altura do bumper (m)"
-                  min={0.01}
-                  value={array.trimHeightM}
-                  onChange={(trimHeightM) => updateArray({ trimHeightM })}
-                />
-                <Field
-                  label="Inclinação do bumper (°)"
-                  min={model.bumper.tiltRangeDeg[0]}
-                  max={model.bumper.tiltRangeDeg[1]}
-                  value={array.bumperTiltDeg}
-                  onChange={(bumperTiltDeg) => updateArray({ bumperTiltDeg })}
-                />
-                <button
-                  className="configure"
-                  onClick={() => openLibrary(false)}
-                >
-                  Configurar caixa →
-                </button>
-              </div>
-              <div hidden={inspector !== 'venue'}>
-                <h3>Plateia</h3>
-                <Field
-                  label="Altura do ouvinte (m)"
-                  value={venue.listenerHeightM}
-                  min={0.01}
-                  onChange={(listenerHeightM) =>
-                    setProject({
-                      ...project,
-                      venue: { ...venue, listenerHeightM },
-                    })
-                  }
-                />
-                <Field
-                  label="Temperatura (°C)"
-                  value={venue.temperatureC}
-                  min={-273.14}
-                  onChange={(temperatureC) =>
-                    setProject({
-                      ...project,
-                      venue: { ...venue, temperatureC },
-                    })
-                  }
-                />
-                <Field
-                  label="Umidade relativa (%)"
-                  min={0}
-                  max={100}
-                  value={venue.humidityPct}
-                  onChange={(humidityPct) =>
-                    setProject({ ...project, venue: { ...venue, humidityPct } })
-                  }
-                />
-                {venue.audience.map((s, i) => (
-                  <fieldset key={i}>
-                    <legend>{s.label || 'Segmento ' + (i + 1)}</legend>
-                    {(['startX', 'endX', 'startY', 'endY'] as const).map(
-                      (k, j) => (
-                        <Field
-                          key={k}
-                          label={
-                            [
-                              'Início (m)',
-                              'Fim (m)',
-                              'Altura inicial (m)',
-                              'Altura final (m)',
-                            ][j]
-                          }
-                          value={s[k]}
-                          min={k === 'endX' ? s.startX + 0.001 : undefined}
-                          max={k === 'startX' ? s.endX - 0.001 : undefined}
-                          onChange={(v) =>
-                            setProject({
-                              ...project,
-                              venue: {
-                                ...venue,
-                                audience: venue.audience.map((seg, n) =>
-                                  n === i ? { ...seg, [k]: v } : seg,
-                                ) as typeof venue.audience,
-                              },
-                            })
-                          }
-                        />
-                      ),
-                    )}
-                  </fieldset>
-                ))}
-                <button
-                  onClick={() => {
-                    const last = venue.audience.at(-1)!;
-                    setProject({
-                      ...project,
-                      venue: {
-                        ...venue,
-                        audience: [
-                          ...venue.audience,
-                          {
-                            startX: last.endX,
-                            endX: last.endX + 10,
-                            startY: last.endY,
-                            endY: last.endY,
-                          },
-                        ],
-                      },
-                    });
-                  }}
-                >
-                  Adicionar segmento
-                </button>
-              </div>
-            </aside>
-            <div className="panels">
-              <section className="scene-card">
-                <div className="section-head">
-                  <div>
-                    <small>Geometria do sistema</small>
-                    <h2>Implantação do array</h2>
-                  </div>
-                  <div className="switch">
-                    <button
-                      aria-pressed={perspective}
-                      onClick={() => setPerspective(true)}
-                    >
-                      Perspectiva
-                    </button>
-                    <button
-                      aria-pressed={!perspective}
-                      onClick={() => setPerspective(false)}
-                    >
-                      Vista lateral
-                    </button>
-                  </div>
-                </div>
-                <Viewport>
+              </Viewport>
+            </section>
+            <div className="secondary-views">
+              <Panel
+                title={perspective ? 'Vista lateral' : 'Perspectiva do array'}
+                icon={perspective ? Ruler : Box}
+                className="preview-panel"
+              >
+                <div className="scene-stage">
                   <Scene
                     project={project}
-                    perspective={perspective}
+                    perspective={!perspective}
                     levels={levels}
                   />
-                </Viewport>
-                <dl className="readouts">
-                  <div>
-                    <dt>Caixas por array</dt>
-                    <dd>{array.boxCount}</dd>
-                  </div>
-                  <div>
-                    <dt>Altura do bumper</dt>
-                    <dd>
-                      {array.trimHeightM.toLocaleString('pt-BR')}{' '}
-                      <small>m</small>
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>Massa por array</dt>
-                    <dd>
-                      {rig.weight.toLocaleString('pt-BR')} <small>kg</small>
-                    </dd>
-                  </div>
-                </dl>
-                <small className={rig.withinLoad ? 'load-ok' : 'error'}>
-                  {rig.withinLoad
-                    ? 'Dentro do limite de peso cadastrado'
-                    : 'Carga acima do limite cadastrado'}
-                </small>
-              </section>
-              <section>
-                <h2>Cobertura por array</h2>
-                <label className="field">
-                  Banda de 1/3 de oitava
-                  <select
-                    value={frequency}
-                    onChange={(e) => setFrequency(Number(e.target.value))}
-                  >
-                    <option value={0}>Banda larga · plana</option>
-                    <option value={-1}>Banda larga · A</option>
-                    <option value={-2}>Banda larga · ruído rosa</option>
-                    {model.bands.map((b) => (
-                      <option key={b.freqHz} value={b.freqHz}>
-                        {b.freqHz} Hz
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                {levels && min !== undefined && max !== undefined ? (
-                  <>
-                    <p>
-                      {min.toFixed(1)} a {max.toFixed(1)} dB SPL · variação de{' '}
-                      {(max - min).toFixed(1)} dB
-                    </p>
-                    <DistancePlot venue={venue} levels={levels} />
-                    <small>
-                      Frente → fundo · referência de sensibilidade da caixa
-                    </small>
-                  </>
-                ) : (
-                  <p>Calculando…</p>
-                )}
-              </section>
-              <section>
-                <Spectrum project={project} />
-                <Optimize project={project} apply={updateArray} />
-                <h2>Ângulos entre caixas</h2>
-                <div className="angles">
-                  {array.splayDeg.map((angle, i) => (
-                    <label key={i}>
-                      {i + 1}–{i + 2}
-                      <select
-                        value={angle}
-                        onChange={(e) =>
-                          updateArray({
-                            splayDeg: array.splayDeg.map((v, n) =>
-                              i === n ? Number(e.target.value) : v,
-                            ),
-                          })
-                        }
-                      >
-                        {model.allowedSplayDeg.map((v) => (
-                          <option key={v} value={v}>
-                            {v}°
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  ))}
                 </div>
-              </section>
+              </Panel>
+              <Panel
+                title="SPL × distância"
+                icon={Activity}
+                className="plot-panel"
+              >
+                {plot}
+              </Panel>
             </div>
-          </div>
-          <Report project={project} levels={levels} />
-        </div>
-      </main>
+          </>
+        ) : (
+          <>
+            <div className="page-heading">
+              <div>
+                <h1>{title}</h1>
+                <p>{project.name}</p>
+              </div>
+              {page === 'report' && (
+                <button className="primary" onClick={() => window.print()}>
+                  <FileText size={16} />
+                  Imprimir / PDF
+                </button>
+              )}
+            </div>
+            {page === 'system' && (
+              <ModelForm
+                active={model}
+                initialReference={initialReference}
+                storedDraft={storedDraft}
+                models={models}
+                onRefresh={refresh}
+                download={download}
+                onSaved={(m) => {
+                  chooseModel(m);
+                  setPage('maps');
+                  message('Modelo salvo e aplicado ao projeto.');
+                }}
+              />
+            )}
+            {page === 'project' && (
+              <div className="detail-grid">
+                <Panel title="Projeto e arquivos" icon={Folder}>
+                  <label className="field">
+                    Nome do projeto
+                    <input
+                      value={project.name}
+                      onChange={(e) =>
+                        setProject({ ...project, name: e.target.value })
+                      }
+                    />
+                  </label>
+                  <div className="tools project-tools">
+                    <button
+                      className="primary"
+                      onClick={() =>
+                        run(async () => {
+                          await db.saveProject(project);
+                          await refresh();
+                          message('Projeto salvo neste dispositivo.');
+                        })
+                      }
+                    >
+                      Salvar projeto
+                    </button>
+                    <button
+                      onClick={() =>
+                        download(project.name + '.lap.json', project)
+                      }
+                    >
+                      Exportar projeto
+                    </button>
+                    <label className="file">
+                      Abrir arquivo
+                      <input
+                        type="file"
+                        accept=".json"
+                        onChange={(e) => {
+                          const f = e.target.files?.[0];
+                          if (f)
+                            void run(async () =>
+                              loadProject(
+                                projectSchema.parse(JSON.parse(await f.text())),
+                              ),
+                            );
+                          e.target.value = '';
+                        }}
+                      />
+                    </label>
+                    <select
+                      aria-label="Projetos salvos"
+                      value=""
+                      onChange={(e) => {
+                        const p = projects.find((v) => v.id === e.target.value);
+                        if (p) loadProject(projectSchema.parse(p));
+                      }}
+                    >
+                      <option value="">Projetos salvos</option>
+                      {projects.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </Panel>
+                {venuePanel}
+                {climatePanel}
+              </div>
+            )}
+            {page === 'array' && (
+              <div className="detail-grid">
+                <div className="panel-stack">
+                  {arrayPanel}
+                  {rigPanel}
+                </div>
+                <Panel title="Ângulos entre caixas" icon={SlidersHorizontal}>
+                  <div className="angles">
+                    {array.splayDeg.map((angle, i) => (
+                      <label key={i}>
+                        {i + 1}–{i + 2}
+                        <select
+                          value={angle}
+                          onChange={(e) =>
+                            updateArray({
+                              splayDeg: array.splayDeg.map((v, n) =>
+                                i === n ? Number(e.target.value) : v,
+                              ),
+                            })
+                          }
+                        >
+                          {model.allowedSplayDeg.map((v) => (
+                            <option key={v} value={v}>
+                              {v}°
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    ))}
+                  </div>
+                </Panel>
+                <div className="detail-block">
+                  <Optimize project={project} apply={updateArray} />
+                </div>
+              </div>
+            )}
+            {page === 'results' && (
+              <div className="detail-grid">
+                {bandPanel}
+                <Panel title="SPL × distância" icon={Activity}>
+                  {min !== undefined && max !== undefined && (
+                    <p>
+                      {levelLabel(min)} a {levelLabel(max)} dB SPL · variação de{' '}
+                      {levelLabel(max - min)} dB
+                    </p>
+                  )}
+                  {plot}
+                </Panel>
+                <Panel title="Espectro" icon={AudioWaveform}>
+                  <Spectrum project={project} />
+                </Panel>
+              </div>
+            )}
+          </>
+        )}
+      </AppShell>
+      <div className="report-copy" data-preview={page === 'report'}>
+        <Report project={project} levels={levels} />
+      </div>
     </>
   );
 }

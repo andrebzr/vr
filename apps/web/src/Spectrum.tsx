@@ -47,7 +47,7 @@ export function Spectrum({ project }: { project: Project }) {
           >
             <polyline
               fill="none"
-              stroke="#387653"
+              stroke="var(--accent)"
               strokeWidth="2"
               points={values
                 .map(

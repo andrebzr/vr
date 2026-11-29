@@ -1,5 +1,7 @@
-# Line Array Predictor
+# VR Audio Predict
 
-A interface organiza a implantação do sistema e o cadastro de modelos em duas áreas, Simulador e Biblioteca de caixas. A vista técnica e o gráfico de cobertura compartilham o centro do simulador. O inspetor agrupa array e espaço. O nome do modelo, as unidades e a referência acústica acompanham os controles relevantes.
+O console usa o logo VR, a fonte Inter nos controles e JetBrains Mono nos valores. As duas fontes são locais. Os tokens em `apps/web/src/styles/tokens.css` definem as superfícies grafite, o cabeçalho azul-marinho e o ciano usado para foco, ícones e curvas. O CSS de impressão mantém texto escuro em papel branco.
 
-O tema em workspace.css usa --ink para títulos e valores, --muted para unidades, --accent para a ação principal, --rule para delimitar grupos e --paper para o fundo. Os valores de engenharia usam algarismos tabulares. A disposição em uma coluna preserva a legibilidade em telas estreitas. Dados manuais começam em branco. Dados sintéticos são identificados pelo modelo de demonstração.
+A barra superior reúne Projeto, Sistema, Array, Mapas, Resultados e Relatório. Mapas reúne os controles em duas colunas recolhíveis ao redor da implantação e dos gráficos. Em telas estreitas, as vistas e os controles se empilham. Os painéis podem ser recolhidos pelo título. O campo numérico exibe a unidade, aceita vírgula ou ponto e oferece ajuste por setas com passo acelerado via Shift.
+
+A perspectiva L/R usa a geometria do projeto, e o corte lateral exibe os níveis calculados nos pontos de escuta de um array. A curva SPL × distância e os extremos de SPL usam os mesmos resultados. Os cartões reservados às próximas etapas mostram um travessão enquanto o indicador está indisponível.

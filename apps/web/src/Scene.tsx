@@ -16,6 +16,8 @@ export function Scene({
     const canvas = ref.current,
       ctx = canvas?.getContext('2d');
     if (!canvas || !ctx) return;
+    const theme = getComputedStyle(canvas);
+    const color = (name: string) => theme.getPropertyValue(name).trim();
     const draw = () => {
       const width = canvas.clientWidth,
         height = canvas.clientHeight,
@@ -23,8 +25,21 @@ export function Scene({
       canvas.width = width * dpr;
       canvas.height = height * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.fillStyle = '#182943';
+      ctx.fillStyle = color('--scene-bg');
       ctx.fillRect(0, 0, width, height);
+      // Screen-space drafting grid; the dimensions below use the project scale.
+      ctx.strokeStyle = color('--scene-guide');
+      ctx.lineWidth = 0.6;
+      ctx.beginPath();
+      for (let x = 16; x < width; x += 32) {
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, height);
+      }
+      for (let y = 16; y < height; y += 32) {
+        ctx.moveTo(0, y);
+        ctx.lineTo(width, y);
+      }
+      ctx.stroke();
       const { model, array, venue, layout } = project,
         boxes = geometry(model, array).boxes;
       const centers = perspective ? transverseCenters(layout) : [0];
@@ -72,7 +87,7 @@ export function Scene({
       }
       for (const s of venue.audience) {
         if (perspective) {
-          ctx.fillStyle = '#324c6a';
+          ctx.fillStyle = color('--scene-floor');
           ctx.beginPath();
           const corners = [
             xy(s.startX, s.startY, -half),
@@ -88,19 +103,19 @@ export function Scene({
             const t = n / 10,
               x = s.startX + (s.endX - s.startX) * t,
               y = s.startY + (s.endY - s.startY) * t;
-            line(xy(x, y, -half), xy(x, y, half), '#637e98', 0.7);
+            line(xy(x, y, -half), xy(x, y, half), color('--scene-grid'), 0.7);
           }
           for (let n = 0; n <= 8; n++) {
             const z = -half + (2 * half * n) / 8;
             line(
               xy(s.startX, s.startY, z),
               xy(s.endX, s.endY, z),
-              '#637e98',
+              color('--scene-grid'),
               0.7,
             );
           }
-          ctx.fillStyle = '#dbe9fb';
-          ctx.font = '12px Consolas, monospace';
+          ctx.fillStyle = color('--text');
+          ctx.font = '12px ' + color('--font-mono');
           for (const [x, y] of [
             [s.startX, s.startY],
             [s.endX, s.endY],
@@ -108,7 +123,13 @@ export function Scene({
             const [px, py] = xy(x, y, half);
             ctx.fillText(x.toLocaleString('pt-BR') + ' m', px + 3, py + 13);
           }
-        } else line(xy(s.startX, s.startY), xy(s.endX, s.endY), '#8ba99a', 3);
+        } else
+          line(
+            xy(s.startX, s.startY),
+            xy(s.endX, s.endY),
+            color('--scene-grid'),
+            3,
+          );
       }
       if (!perspective && levels) {
         const points = listeners(venue);
@@ -125,6 +146,15 @@ export function Scene({
         });
       }
       centers.forEach((z, index) => {
+        if (perspective) {
+          ctx.setLineDash([3, 5]);
+          line(
+            xy(array.positionX, array.trimHeightM, z),
+            xy(array.positionX, 0, z),
+            color('--scene-grid'),
+          );
+          ctx.setLineDash([]);
+        }
         for (const b of boxes) {
           const rear = (p: { x: number; y: number }) =>
             xy(p.x - model.depthM * b.aim.x, p.y - model.depthM * b.aim.y, z);
@@ -141,33 +171,50 @@ export function Scene({
                 rear(b.bottom),
                 xy(b.bottom.x, b.bottom.y),
               ];
-          ctx.fillStyle = '#b4baff';
+          ctx.fillStyle = color('--scene-cabinet');
           ctx.beginPath();
           ctx.moveTo(...corners[0]);
           corners.slice(1).forEach((p) => ctx.lineTo(...p));
           ctx.closePath();
           ctx.fill();
-          ctx.strokeStyle = '#182943';
+          ctx.strokeStyle = color('--scene-bg');
           ctx.stroke();
+          if (perspective) {
+            const sideZ = z - model.widthM / 2;
+            const insetX = model.depthM * b.aim.x;
+            const insetY = model.depthM * b.aim.y;
+            ctx.beginPath();
+            ctx.moveTo(...xy(b.top.x, b.top.y, sideZ));
+            ctx.lineTo(...xy(b.top.x - insetX, b.top.y - insetY, sideZ));
+            ctx.lineTo(...xy(b.bottom.x - insetX, b.bottom.y - insetY, sideZ));
+            ctx.lineTo(...xy(b.bottom.x, b.bottom.y, sideZ));
+            ctx.closePath();
+            ctx.fillStyle = color('--scene-side');
+            ctx.fill();
+            ctx.stroke();
+          }
           if (!perspective)
             line(
               xy(b.front.x, b.front.y),
               xy(b.front.x + far * b.aim.x, b.front.y + far * b.aim.y),
-              '#a0b9fe88',
+              color('--scene-ray'),
             );
         }
         if (perspective && centers.length === 2) {
           const [x, y] = xy(array.positionX, array.trimHeightM, z);
-          ctx.fillStyle = '#edf1ff';
-          ctx.font = 'bold 14px sans-serif';
+          ctx.fillStyle = color('--text');
+          ctx.font = '600 14px ' + color('--font-mono');
           ctx.fillText(index === 0 ? 'L' : 'R', x - 4, y - 8);
         }
       });
       if (perspective && layout.mode === 'lr') {
         const l = xy(array.positionX, array.trimHeightM, centers[0]),
           r = xy(array.positionX, array.trimHeightM, centers[1]);
-        line([l[0], l[1] - 25], [r[0], r[1] - 25], '#b4baff');
-        ctx.fillStyle = '#edf1ff';
+        line([l[0], l[1] - 25], [r[0], r[1] - 25], color('--scene-cabinet'));
+        for (const [x, y] of [l, r]) {
+          line([x, y - 29], [x, y - 21], color('--scene-cabinet'));
+        }
+        ctx.fillStyle = color('--text');
         ctx.textAlign = 'center';
         ctx.fillText(
           layout.spacingM.toLocaleString('pt-BR') + ' m',
@@ -176,8 +223,8 @@ export function Scene({
         );
         ctx.textAlign = 'left';
       }
-      ctx.fillStyle = '#bfd0e3';
-      ctx.font = '12px sans-serif';
+      ctx.fillStyle = color('--text-dim');
+      ctx.font = '12px ' + color('--font-ui');
       ctx.fillText(
         perspective
           ? 'Perspectiva vista da plateia'

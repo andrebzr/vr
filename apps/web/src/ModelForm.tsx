@@ -53,12 +53,12 @@ function PolarPreview({ polar }: { polar: string }) {
         aria-label="Prévia da polar vertical"
       >
         {[20, 40, 60, 80].map((r) => (
-          <circle key={r} r={r} fill="none" stroke="#b9c8db" />
+          <circle key={r} r={r} fill="none" stroke="var(--border)" />
         ))}
-        <path d="M-82 0H82 M0 -82V82" stroke="#9aaac2" />
+        <path d="M-82 0H82 M0 -82V82" stroke="var(--control-border)" />
         <polyline
           fill="none"
-          stroke="#504bc2"
+          stroke="var(--accent)"
           strokeWidth="2.2"
           points={points
             .map(([angle, db]) => {

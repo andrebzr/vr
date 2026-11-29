@@ -15,26 +15,38 @@ export function DistancePlot({
     const element = target.current;
     if (!element) return;
     const points = listeners(venue);
+    const theme = getComputedStyle(element);
+    const ink = theme.getPropertyValue('--text-dim').trim();
+    const rule = theme.getPropertyValue('--border').trim();
+    const accent = theme.getPropertyValue('--accent').trim();
+    const axis = {
+      stroke: ink,
+      grid: { stroke: rule, width: 1 },
+      ticks: { stroke: rule, width: 1 },
+    };
     const plot = new uPlot(
       {
         width: Math.max(200, element.clientWidth),
-        height: 185,
+        height: element.clientHeight || 185,
         legend: { show: false },
         scales: { x: { time: false } },
         series: [
           { label: 'Distância' },
-          { label: 'SPL', stroke: '#327954', width: 2 },
+          { label: 'SPL', stroke: accent, width: 2 },
         ],
         axes: [
-          { label: 'Distância na plateia (m)' },
-          { label: 'SPL (dB)', size: 55 },
+          { ...axis, label: 'Distância na plateia (m)' },
+          { ...axis, label: 'SPL (dB)', size: 55 },
         ],
       },
       [points.map((p) => p.distance), Array.from(levels)],
       element,
     );
     const resize = new ResizeObserver(() =>
-      plot.setSize({ width: Math.max(200, element.clientWidth), height: 185 }),
+      plot.setSize({
+        width: Math.max(200, element.clientWidth),
+        height: element.clientHeight || 185,
+      }),
     );
     resize.observe(element);
     return () => {
