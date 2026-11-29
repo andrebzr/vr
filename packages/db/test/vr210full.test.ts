@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { geometry } from '../../core/src/geometry';
 import { polarDb, predict, predictTone } from '../../core/src/acoustics';
 import { generic } from '../../core/test/fixtures/generic';
+import type { Venue } from '../../core/src/types';
 import { Library, projectSchema } from '../src/index';
 
 const fixture = JSON.parse(
@@ -13,7 +14,7 @@ const fixture = JSON.parse(
     'utf8',
   ),
 );
-const venue = {
+const venue: Venue = {
   name: 'Plateia',
   temperatureC: 25,
   humidityPct: 60,

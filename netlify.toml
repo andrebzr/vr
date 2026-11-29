@@ -1,0 +1,13 @@
+[build]
+  base = "."
+  command = "pnpm --filter @lap/web build"
+  publish = "apps/web/dist"
+
+[build.environment]
+  NODE_VERSION = "22.17.0"
+  PNPM_VERSION = "12.23.0"
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
