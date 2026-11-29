@@ -37,7 +37,7 @@ import { Viewport } from './Viewport';
 import { Report } from './Report';
 import { Scene } from './Scene';
 import { ModelForm } from './ModelForm';
-import { vr210Id } from './vr210full';
+import { legacyVr210Id } from './vr210full';
 import { Spectrum } from './Spectrum';
 import { Optimize } from './Optimize';
 
@@ -93,7 +93,7 @@ export function App() {
   async function refresh() {
     setProjects(await db.projects.toArray());
     setModels(await db.speakerModels.toArray());
-    setStoredDraft(await db.modelDrafts.get(vr210Id));
+    setStoredDraft(await db.modelDrafts.get(legacyVr210Id));
   }
   function openLibrary(reference: boolean) {
     void run(async () => {
@@ -157,10 +157,12 @@ export function App() {
         ...array,
         modelId: m.id,
         boxCount: count,
-        bumperTiltDeg: Math.max(
-          m.bumper.tiltRangeDeg[0],
-          Math.min(m.bumper.tiltRangeDeg[1], array.bumperTiltDeg),
-        ),
+        bumperTiltDeg: m.bumper.tiltRangeDeg
+          ? Math.max(
+              m.bumper.tiltRangeDeg[0],
+              Math.min(m.bumper.tiltRangeDeg[1], array.bumperTiltDeg),
+            )
+          : array.bumperTiltDeg,
         splayDeg: Array.from({ length: count - 1 }, (_, i) =>
           m.allowedSplayDeg.includes(array.splayDeg[i])
             ? array.splayDeg[i]
@@ -288,13 +290,9 @@ export function App() {
           onChange={(e) => {
             const m = models.find((v) => v.id === e.target.value);
             if (m) chooseModel(m);
-            else if (e.target.value === vr210Id) openLibrary(true);
           }}
         >
           <option value={model.id}>{model.model}</option>
-          {model.id !== vr210Id && !models.some((m) => m.id === vr210Id) && (
-            <option value={vr210Id}>VR210FULL · completar cadastro</option>
-          )}
           {models
             .filter((m) => m.id !== model.id)
             .map((m) => (
@@ -386,8 +384,8 @@ export function App() {
       />
       <Field
         label="Inclinação do bumper (°)"
-        min={model.bumper.tiltRangeDeg[0]}
-        max={model.bumper.tiltRangeDeg[1]}
+        min={model.bumper.tiltRangeDeg?.[0]}
+        max={model.bumper.tiltRangeDeg?.[1]}
         value={array.bumperTiltDeg}
         onChange={(bumperTiltDeg) => updateArray({ bumperTiltDeg })}
       />
@@ -443,9 +441,11 @@ export function App() {
         ) : (
           <CircleAlert size={15} />
         )}
-        {rig.withinLoad
-          ? 'Dentro do limite de carga'
-          : 'Carga acima do limite cadastrado'}
+        {rig.withinLoad == null
+          ? 'Carga máxima do bumper desconhecida'
+          : rig.withinLoad
+            ? 'Dentro do limite de carga'
+            : 'Carga acima do limite cadastrado'}
       </p>
     </Panel>
   );

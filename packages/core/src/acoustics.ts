@@ -59,6 +59,23 @@ export function predictBands(
   points: Point[] = listeners(venue),
   subCount = 8,
 ) {
+  return calculate(model, config, venue, frequencies, points, subCount, true, true);
+}
+
+/** Monochromatic SPL, including the measured on-axis level at the reference drive. */
+export function predictTone(
+  model: SpeakerModel, config: ArrayConfig, venue: Venue, frequency: number,
+  points: Point[], airAbsorptionEnabled = true,
+) {
+  return calculate(model, config, venue, [frequency], points, 8, false, airAbsorptionEnabled)[0];
+}
+
+function calculate(
+  model: SpeakerModel, config: ArrayConfig, venue: Venue, frequencies: number[],
+  points: Point[], subCount: number, averageBand: boolean, includeAir: boolean,
+) {
+  // The measured polar already includes the radiation pattern of the entire enclosure.
+  if (model.sourceType === 'measured-point') subCount = 1;
   const sources = geometry(model, config).boxes.flatMap((box) =>
     Array.from({ length: subCount }, (_, i) => {
       const offset = ((i + 0.5) / subCount - 0.5) * model.heightM;
@@ -99,10 +116,11 @@ export function predictBands(
   }
   return frequencies.map((center) => {
     const powers = new Float64Array(points.length);
-    for (let sample = -2; sample <= 2; sample++) {
+    const halfSamples = averageBand ? 2 : 0;
+    for (let sample = -halfSamples; sample <= halfSamples; sample++) {
       const f = center * 2 ** (sample / 15),
         phaseStep = (f * phaseSize) / (331.3 + 0.606 * venue.temperatureC);
-      const air = absorption(f, venue.temperatureC, venue.humidityPct);
+      const air = includeAir ? absorption(f, venue.temperatureC, venue.humidityPct) : 0;
       const next = bands.findIndex((b) => b.freqHz >= f);
       const upper = next < 0 ? bands.length - 1 : next,
         lower = next < 0 ? upper : Math.max(0, upper - 1);
@@ -110,10 +128,17 @@ export function predictBands(
         b = bands[upper];
       const mix =
         a === b ? 0 : Math.log(f / a.freqHz) / Math.log(b.freqHz / a.freqHz);
-      const base =
-        model.sensitivityDb +
+      const curve = model.onAxisResponse;
+      let base = model.sensitivityDb +
         a.responseDb +
         mix * (b.responseDb - a.responseDb);
+      if (curve) {
+        const nextPoint = curve.findIndex(point => point.freqHz >= f);
+        const hi = nextPoint < 0 ? curve.length - 1 : nextPoint;
+        const top = curve[hi], bottom = curve[nextPoint < 0 ? hi : Math.max(0, hi - 1)];
+        base = top === bottom ? top.levelDb : bottom.levelDb + (top.levelDb - bottom.levelDb) *
+          Math.log(f / bottom.freqHz) / Math.log(top.freqHz / bottom.freqHz);
+      }
       const low = gain(lower),
         high = gain(upper);
       let idx = 0;
@@ -129,7 +154,7 @@ export function predictBands(
           real += amp * sine[(phase + phaseSize / 4) & phaseMask];
           imag += amp * sine[phase];
         }
-        powers[p] += (real * real + imag * imag) / 5;
+        powers[p] += (real * real + imag * imag) / (2 * halfSamples + 1);
       }
     }
     return powers.map((v) => 10 * Math.log10(Math.max(1e-30, v)));

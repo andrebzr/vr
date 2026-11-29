@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { speakerModelSchema, type SpeakerModel } from '@lap/core';
 import { db } from '@lap/db';
 import { importMeasurements } from '@lap/db/csv';
-import { vr210Draft, vr210Id, vr210Reference } from './vr210full';
+import { legacyVr210Id, vr210Id, vr210Reference } from './vr210full';
+import { MeasuredModelDetails } from './MeasuredModelDetails';
 import {
   draftFrom,
   emptyBand,
@@ -17,24 +18,33 @@ function TextField({
   value,
   change,
   numeric = false,
+  placeholder,
 }: {
   label: string;
   value: string;
   change: (s: string) => void;
   numeric?: boolean;
+  placeholder?: string;
 }) {
   return (
     <label className="field">
       {label}
       <input
         value={value}
+        placeholder={placeholder}
         inputMode={numeric ? 'decimal' : 'text'}
         onChange={(e) => change(e.target.value)}
       />
     </label>
   );
 }
-function PolarPreview({ polar }: { polar: string }) {
+function PolarPreview({
+  polar,
+  plane = 'vertical',
+}: {
+  polar: string;
+  plane?: 'vertical' | 'horizontal';
+}) {
   const points = polar
     .trim()
     .split(/\r?\n/)
@@ -46,11 +56,11 @@ function PolarPreview({ polar }: { polar: string }) {
   const axis = points.find((p) => p[0] === 0)?.[1] ?? 0;
   return (
     <figure className="polar">
-      <figcaption>Polar vertical</figcaption>
+      <figcaption>Polar {plane}</figcaption>
       <svg
         viewBox="-100 -100 200 200"
         role="img"
-        aria-label="Prévia da polar vertical"
+        aria-label={'Prévia da polar ' + plane}
       >
         {[20, 40, 60, 80].map((r) => (
           <circle key={r} r={r} fill="none" stroke="var(--border)" />
@@ -93,17 +103,21 @@ export function ModelForm({
   const [draft, set] = useState(() => {
       if (!initialReference) return draftFrom(active);
       const complete = models.find((m) => m.id === vr210Id);
-      return complete ? draftFrom(complete) : (storedDraft ?? vr210Draft());
+      return complete
+        ? draftFrom(complete)
+        : (storedDraft ?? draftFrom(active));
     }),
     [status, setStatus] = useState(''),
     [bandIndex, selectBand] = useState(0),
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false),
+    [dirty, setDirty] = useState(false),
     [confirmDelete, setConfirmDelete] = useState(false);
   const [polarFile, setPolarFile] = useState<File>(),
     [responseFile, setResponseFile] = useState<File>();
   const band = draft.bands[bandIndex];
   const patch = (values: Partial<Draft>) => {
+    setDirty(true);
     setStatus('');
     set((d) => ({ ...d, ...values }));
   };
@@ -114,6 +128,7 @@ export function ModelForm({
       ),
     });
   function load(m?: SpeakerModel, partial?: Draft) {
+    setDirty(false);
     set(partial ?? draftFrom(m));
     selectBand(0);
     setError('');
@@ -156,6 +171,9 @@ export function ModelForm({
       value={draft[k]}
       change={(s) => patch({ [k]: s })}
       numeric={numeric}
+      placeholder={
+        ['load', 'tiltMin', 'tiltMax'].includes(k) ? 'Desconhecido' : undefined
+      }
     />
   );
   const phys = (k: keyof typeof physicalFields) => (
@@ -164,6 +182,7 @@ export function ModelForm({
       label={physicalFields[k]}
       value={draft.fields[k] ?? ''}
       numeric
+      placeholder={k === 'maxSplDb' ? 'Desconhecido' : undefined}
       change={(s) => patch({ fields: { ...draft.fields, [k]: s } })}
     />
   );
@@ -175,10 +194,10 @@ export function ModelForm({
           ＋ Nova caixa
         </button>
         <div className="model-list">
-          {!entries.some((m) => m.id === vr210Id) && (
+          {storedDraft && !entries.some((m) => m.id === storedDraft.id) && (
             <button
-              aria-pressed={draft.id === vr210Id}
-              onClick={() => load(undefined, storedDraft ?? vr210Draft())}
+              aria-pressed={draft.id === storedDraft.id}
+              onClick={() => load(undefined, storedDraft)}
             >
               <b>{storedDraft?.model || 'VR210FULL'}</b>
               <small>VRAUDIO · Cadastro parcial do GLL</small>
@@ -207,6 +226,7 @@ export function ModelForm({
               if (f)
                 void act(async () => {
                   load(speakerModelSchema.parse(JSON.parse(await f.text())));
+                  setDirty(true);
                 });
               e.target.value = '';
             }}
@@ -216,28 +236,38 @@ export function ModelForm({
       <section className="model-editor">
         <div className="section-head">
           <div>
-            <small>Cadastro manual</small>
+            <small>
+              {draft.source?.onAxisResponse
+                ? 'Cadastro com medições'
+                : 'Cadastro manual'}
+            </small>
             <h2>{draft.model || 'Nova caixa'}</h2>
           </div>
-          {draft.id === vr210Id && !saved && active.id !== vr210Id && (
-            <button
-              disabled={busy}
-              onClick={() =>
-                act(async () => {
-                  await db.modelDrafts.put(draft);
-                  await onRefresh();
-                  setStatus('Rascunho salvo neste dispositivo.');
-                })
-              }
-            >
-              Salvar rascunho
-            </button>
-          )}
+          {draft.id === legacyVr210Id &&
+            !saved &&
+            active.id !== legacyVr210Id && (
+              <button
+                disabled={busy}
+                onClick={() =>
+                  act(async () => {
+                    await db.modelDrafts.put(draft);
+                    await onRefresh();
+                    setStatus('Rascunho salvo neste dispositivo.');
+                  })
+                }
+              >
+                Salvar rascunho
+              </button>
+            )}
           <button
             disabled={busy}
             className="primary"
             onClick={() =>
               act(async () => {
+                if (saved && !dirty && draft.source === saved) {
+                  onSaved(saved);
+                  return;
+                }
                 const m = await db.saveModel(modelFrom(draft));
                 await onRefresh();
                 load(m);
@@ -245,11 +275,14 @@ export function ModelForm({
               })
             }
           >
-            Salvar e usar no projeto
+            {saved && !dirty && draft.source === saved
+              ? 'Usar no projeto'
+              : 'Salvar e usar no projeto'}
           </button>
         </div>
         {status && <p role="status">{status}</p>}
-        {draft.id === vr210Id && (
+        {draft.source && <MeasuredModelDetails model={draft.source} />}
+        {draft.id === legacyVr210Id && !draft.source?.onAxisResponse && (
           <details open>
             <summary>Referência do GLL Viewer · VR210FULL</summary>
             <p>
@@ -371,6 +404,25 @@ export function ModelForm({
             </label>
             <PolarPreview polar={band.polar} />
           </div>
+          {band.horizontalPolar && (
+            <div className="measure">
+              <label className="field">
+                Pontos da polar horizontal
+                <textarea
+                  readOnly
+                  value={band.horizontalPolar
+                    .map((p) => p.angleDeg + '; ' + p.levelDb)
+                    .join('\n')}
+                />
+              </label>
+              <PolarPreview
+                plane="horizontal"
+                polar={band.horizontalPolar
+                  .map((p) => p.angleDeg + '; ' + p.levelDb)
+                  .join('\n')}
+              />
+            </div>
+          )}
         </fieldset>
         <details>
           <summary>Importar medições por CSV</summary>

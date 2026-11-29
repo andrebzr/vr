@@ -25,6 +25,16 @@ function table(text: string) {
   if (!body.length) throw new Error('Linha 2, coluna 1: faltam dados.');
   return { header, body };
 }
+export function importOnAxisResponse(csv: string) {
+  const { header, body } = table(csv);
+  if (header.join(',') !== 'freqHz,nivelDb,faseRad')
+    throw new Error('Linha 1: esperado freqHz,nivelDb,faseRad.');
+  return body.map(([freqHz, levelDb, phaseRad], i) => {
+    if (freqHz <= 0 || (i > 0 && freqHz <= body[i-1][0]))
+      throw new Error(`Linha ${i+2}, coluna 1: frequência inválida.`);
+    return {freqHz, levelDb, phaseRad};
+  });
+}
 export function importMeasurements(
   polarCsv: string,
   responseCsv: string,

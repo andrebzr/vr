@@ -3,6 +3,7 @@ import { z } from 'zod';
 const number = z.number().finite();
 const positive = number.positive();
 const count = number.int().min(1).max(24);
+const modelId = z.union([z.string().uuid(), z.string().regex(/^[a-z][a-z0-9]*(?:-[a-z0-9]+)+$/)]);
 const splay = z.union([z.literal(0), number.min(1).max(8)]);
 const point = z.object({
   angleDeg: number.min(-180).max(180),
@@ -17,7 +18,7 @@ export const bandDataSchema = z.object({
   phaseDeg: number.optional(),
 });
 export const speakerModelSchema = z.object({
-  id: z.string().uuid(),
+  id: modelId,
   manufacturer: z.string().trim().min(1),
   model: z.string().trim().min(1),
   version: number.int().positive(),
@@ -26,18 +27,36 @@ export const speakerModelSchema = z.object({
   depthM: positive,
   widthM: positive,
   weightKg: positive,
+  centerOfMassM: z.object({ depth: number, down: number }).optional(),
+  pivotSpacingM: positive.optional(),
   allowedSplayDeg: z.array(splay).nonempty(),
   maxBoxesPerArray: count,
   hingeGapM: number.nonnegative(),
   bumper: z.object({
+    name: z.string().optional(),
+    dimensionsM: z.object({width: positive, height: positive, depth: positive}).optional(),
+    firstBoxPivotDownM: number.nonnegative().optional(),
+    centerOfMassDepthM: number.optional(),
     weightKg: number.nonnegative(),
-    maxLoadKg: positive,
+    maxLoadKg: positive.nullable(),
     pickupOffsetsM: z.array(number).nonempty(),
-    tiltRangeDeg: z.tuple([number, number]).refine(([lo, hi]) => lo <= hi),
+    tiltRangeDeg: z.tuple([number, number]).refine(([lo, hi]) => lo <= hi).nullable(),
   }),
   acousticCenterOffsetM: number.nonnegative(),
+  acousticCenterDownM: number.nonnegative().optional(),
+  sourceType: z.literal('measured-point').optional(),
   sensitivityDb: number,
-  maxSplDb: number,
+  sensitivityRef: z.string().optional(),
+  maxSplDb: number.nullable(),
+  nominalImpedanceOhm: positive.optional(),
+  nominalCoverageDeg: z.object({vertical: positive, horizontal: positive}).optional(),
+  bandwidthHz: z.tuple([positive, positive]).optional(),
+  measurement: z.object({voltageV: positive, distanceM: positive, temperatureC: number,
+    humidityPct: number.min(0).max(100), pressureKPa: positive, onAxisDelayS: number.nonnegative()}).optional(),
+  onAxisResponseFile: z.string().optional(),
+  onAxisResponse: z.array(z.object({freqHz: positive, levelDb: number, phaseRad: number})).nonempty()
+    .refine(rows => rows.every((p,i) => i === 0 || p.freqHz > rows[i-1].freqHz), 'Frequências fora de ordem.').optional(),
+  warnings: z.array(z.string()).optional(),
   bands: z.array(bandDataSchema).nonempty(),
 });
 export const audienceSegmentSchema = z
@@ -59,7 +78,7 @@ export const venueSchema = z.object({
 });
 export const arrayConfigSchema = z
   .object({
-    modelId: z.string().uuid(),
+    modelId,
     boxCount: count,
     trimHeightM: positive,
     positionX: number,

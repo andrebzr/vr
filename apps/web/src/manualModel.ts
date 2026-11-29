@@ -23,8 +23,9 @@ export const emptyBand = (): BandDraft => ({
   phase: '',
   polar: '',
 });
-const str = (n: number | undefined) => (n === undefined ? '' : String(n));
-export function draftFrom(model?: SpeakerModel): ModelDraft {
+const str = (n: number | null | undefined) => (n == null ? '' : String(n));
+export type Draft = ModelDraft & { source?: SpeakerModel };
+export function draftFrom(model?: SpeakerModel): Draft {
   const fields = Object.fromEntries(
     Object.keys(physicalFields).map((k) => [
       k,
@@ -32,6 +33,7 @@ export function draftFrom(model?: SpeakerModel): ModelDraft {
     ]),
   );
   return {
+    source: model,
     id: model?.id ?? crypto.randomUUID(),
     version: model?.version ?? 1,
     manufacturer: model?.manufacturer ?? '',
@@ -42,8 +44,8 @@ export function draftFrom(model?: SpeakerModel): ModelDraft {
     weight: str(model?.bumper.weightKg),
     load: str(model?.bumper.maxLoadKg),
     pickup: model?.bumper.pickupOffsetsM.join('; ') ?? '',
-    tiltMin: str(model?.bumper.tiltRangeDeg[0]),
-    tiltMax: str(model?.bumper.tiltRangeDeg[1]),
+    tiltMin: str(model?.bumper.tiltRangeDeg?.[0]),
+    tiltMax: str(model?.bumper.tiltRangeDeg?.[1]),
     bands: model?.bands.map((b) => ({
       frequency: str(b.freqHz),
       response: str(b.responseDb),
@@ -55,7 +57,6 @@ export function draftFrom(model?: SpeakerModel): ModelDraft {
     })) ?? [emptyBand()],
   };
 }
-export type Draft = ReturnType<typeof draftFrom>;
 function num(s: string, label: string) {
   const clean = s.trim().replace(',', '.');
   if (
@@ -72,7 +73,9 @@ export function modelFrom(d: Draft, imported?: BandData[]) {
   const fields = Object.fromEntries(
     Object.entries(d.fields).map(([k, v]) => [
       k,
-      num(v, physicalFields[k as keyof typeof physicalFields]),
+      k === 'maxSplDb' && !v.trim()
+        ? null
+        : num(v, physicalFields[k as keyof typeof physicalFields]),
     ]),
   );
   const bands =
@@ -128,6 +131,7 @@ export function modelFrom(d: Draft, imported?: BandData[]) {
   if (new Set(bands.map((b) => b.freqHz)).size !== bands.length)
     throw Error('Cada banda deve ter uma frequência diferente.');
   const data = {
+    ...d.source,
     ...fields,
     id: d.id,
     version: d.version,
@@ -138,17 +142,24 @@ export function modelFrom(d: Draft, imported?: BandData[]) {
       (a, b) => a - b,
     ),
     bumper: {
+      ...d.source?.bumper,
       weightKg: num(d.weight, 'massa do bumper'),
-      maxLoadKg: num(d.load, 'carga máxima'),
+      maxLoadKg: d.load.trim() ? num(d.load, 'carga máxima') : null,
       pickupOffsetsM: list(d.pickup, 'pontos de içamento'),
-      tiltRangeDeg: [
-        num(d.tiltMin, 'inclinação mínima'),
-        num(d.tiltMax, 'inclinação máxima'),
-      ],
+      tiltRangeDeg:
+        !d.tiltMin.trim() && !d.tiltMax.trim()
+          ? null
+          : [
+              num(d.tiltMin, 'inclinação mínima'),
+              num(d.tiltMax, 'inclinação máxima'),
+            ],
     },
     bands: [...bands].sort((a, b) => a.freqHz - b.freqHz),
   };
-  if (data.bumper.tiltRangeDeg[0] > data.bumper.tiltRangeDeg[1])
+  if (
+    data.bumper.tiltRangeDeg &&
+    data.bumper.tiltRangeDeg[0] > data.bumper.tiltRangeDeg[1]
+  )
     throw Error('A inclinação mínima deve ser menor ou igual à máxima.');
   if (data.allowedSplayDeg.some((a) => a < 0 || a > 8 || (a > 0 && a < 1)))
     throw Error('Use 0° para caixas paralelas ou ângulos entre 1° e 8°.');

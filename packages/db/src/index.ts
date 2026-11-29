@@ -1,5 +1,6 @@
 import Dexie, { type Table } from 'dexie';
 import { z } from 'zod';
+import { legacyVr210Id, vr210Full } from './vr210full';
 import type { ModelDraft } from './modelDraft';
 export type { ModelDraft, BandDraft } from './modelDraft';
 import {
@@ -38,6 +39,15 @@ export class Library extends Dexie {
       projects: 'id,name',
     });
     this.version(2).stores({ modelDrafts: 'id' });
+    this.version(3).stores({}).upgrade(async tx => {
+      const model = vr210Full();
+      const models = tx.table<SpeakerModel, string>('speakerModels');
+      const current = await models.get(model.id);
+      if (!current || current.version < model.version) await models.put(model);
+      await models.delete(legacyVr210Id);
+      // Projects keep their embedded model/version so old calculations remain reproducible.
+    });
+    this.on('populate', tx => tx.table('speakerModels').add(vr210Full()));
   }
   async saveModel(input: unknown) {
     const model = speakerModelSchema.parse(input);

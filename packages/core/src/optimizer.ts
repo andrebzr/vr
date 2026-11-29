@@ -44,6 +44,7 @@ export function optimize(
   const bands = model.bands.filter((b) => b.freqHz >= low && b.freqHz <= high);
   if (!bands.length) throw new Error('Faixa sem bandas cadastradas.');
   if (
+    model.bumper.maxLoadKg !== null &&
     initial.boxCount * model.weightKg + model.bumper.weightKg >
     model.bumper.maxLoadKg
   )
@@ -83,7 +84,7 @@ export function optimize(
     (best, v) => (Math.abs(v - target) < Math.abs(best - target) ? v : best),
     choices[0] ?? 0,
   );
-  const clamp = (v: number) =>
+  const clamp = (v: number) => model.bumper.tiltRangeDeg === null ? initial.bumperTiltDeg :
     Math.min(
       model.bumper.tiltRangeDeg[1],
       Math.max(model.bumper.tiltRangeDeg[0], v),

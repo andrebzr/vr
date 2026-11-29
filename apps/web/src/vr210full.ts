@@ -1,9 +1,10 @@
 import { draftFrom } from './manualModel';
 
-export const vr210Id = 'c9970222-45ab-47f0-97e7-70c88fba690d';
+export const vr210Id = 'vraudio-vr210full';
+export const legacyVr210Id = 'c9970222-45ab-47f0-97e7-70c88fba690d';
 export function vr210Draft() {
   const draft = draftFrom();
-  draft.id = vr210Id;
+  draft.id = legacyVr210Id;
   draft.manufacturer = 'VRAUDIO';
   draft.model = 'VR210FULL';
   draft.splay = '0; 1; 2; 3; 4; 5; 6; 7; 8';

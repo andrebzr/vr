@@ -13,7 +13,7 @@ test('salva versões e exclui o modelo', async () => {
     ).toBe(2);
     await expect(db.saveModel(first)).rejects.toThrow();
     await db.speakerModels.delete(first.id);
-    expect(await db.speakerModels.count()).toBe(0);
+    expect(await db.speakerModels.get(first.id)).toBeUndefined();
   } finally {
     await db.delete();
   }

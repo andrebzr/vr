@@ -16,18 +16,20 @@ export function geometry(model: SpeakerModel, config: ArrayConfig) {
       x: top.x + distance * face.x,
       y: top.y + distance * face.y,
     });
+    if (i === 0) top = move(model.bumper.firstBoxPivotDownM ?? 0);
     const front = move(model.heightM / 2),
       bottom = move(model.heightM);
+    const sourceFace = move(model.acousticCenterDownM ?? model.heightM / 2);
     const center = {
-      x: front.x - model.acousticCenterOffsetM * aim.x,
-      y: front.y - model.acousticCenterOffsetM * aim.y,
+      x: sourceFace.x - model.acousticCenterOffsetM * aim.x,
+      y: sourceFace.y - model.acousticCenterOffsetM * aim.y,
     };
     const box = { top, bottom, front, center, angle, aim, face };
-    top = move(model.heightM + model.hingeGapM);
+    top = move(model.pivotSpacingM ?? model.heightM + model.hingeGapM);
     return box;
   });
   const weight = model.weightKg * boxes.length + model.bumper.weightKg;
-  return { boxes, weight, withinLoad: weight <= model.bumper.maxLoadKg };
+  return { boxes, weight, withinLoad: model.bumper.maxLoadKg === null ? null : weight <= model.bumper.maxLoadKg };
 }
 export function listeners(venue: Venue, step = 0.25) {
   if (!(step > 0 && Number.isFinite(step))) throw new Error('Passo inválido.');
