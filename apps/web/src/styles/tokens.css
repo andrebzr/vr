@@ -23,6 +23,8 @@
   --scene-cabinet: #86daf4;
   --scene-side: #407791;
   --scene-ray: #508dab;
+  --scene-axis: #7fb6d1;
+  --scene-floor-line: #b7c7d6;
   --font-ui: 'Inter Variable', 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono Variable', Consolas, monospace;
 }

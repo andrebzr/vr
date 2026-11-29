@@ -1,5 +1,5 @@
 import { expose, transfer } from 'comlink';
-import { predict, predictBands } from '@lap/core/acoustics';
+import { predict, predictBands, predictBroadband } from '@lap/core/acoustics';
 import type { Project } from '@lap/db';
 
 function aWeight(f: number) {
@@ -17,11 +17,35 @@ function aWeight(f: number) {
 }
 function coverage(p: Project, frequency: number) {
   if (frequency > 0) {
-    const levels = predict(p.model, p.array, p.venue, frequency);
+    const levels = predict(
+      p.model,
+      p.array,
+      p.venue,
+      frequency,
+      undefined,
+      undefined,
+      p.calculation,
+    );
+    return transfer(levels, [levels.buffer]);
+  }
+  if (p.calculation.excitation === 'maxSpl') {
+    // Program spectrum is already in Vmax(f): plain power sum, optional A-weighting only.
+    const levels = predictBroadband(p.model, p.array, p.venue, undefined, p.calculation, frequency === -1);
     return transfer(levels, [levels.buffer]);
   }
   let sums: Float64Array<ArrayBuffer> | undefined;
-  const all=predictBands(p.model,p.array,p.venue,p.model.bands.map(b=>b.freqHz)); for (const [k,band] of p.model.bands.entries()) {const levels=all[k];
+  // Broadband = power sum of the per-band levels (optionally weighted).
+  const all = predictBands(
+    p.model,
+    p.array,
+    p.venue,
+    p.model.bands.map((b) => b.freqHz),
+    undefined,
+    undefined,
+    p.calculation,
+  );
+  for (const [k, band] of p.model.bands.entries()) {
+    const levels = all[k];
     sums ??= new Float64Array(levels.length);
     const weight =
       frequency === -2

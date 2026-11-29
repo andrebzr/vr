@@ -60,3 +60,21 @@
   color: var(--warn);
   grid-column: 1 / -1;
 }
+.number-control:has(input:disabled) {
+  opacity: 0.55;
+}
+.number-hint,
+.field-hint {
+  display: block;
+  grid-column: 1 / -1;
+  color: var(--text-dim);
+  font-size: 11px;
+  line-height: 1.35;
+}
+.field-hint {
+  margin: 0 0 4px;
+}
+.number-hint[data-tone='warn'],
+.field-hint[data-tone='warn'] {
+  color: var(--warn);
+}

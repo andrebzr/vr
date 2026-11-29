@@ -1,6 +1,6 @@
-import type { ArrayConfig, SpeakerModel, Venue } from './types';
-import { listeners } from './geometry';
-import { predictBands } from './acoustics';
+import type { ArrayConfig, CalculationOptions, SpeakerModel, Venue } from './types';
+import { listeners, withMinimumTrim } from './geometry';
+import { defaultCalculation, predictBands } from './acoustics';
 
 export function metrics(
   levels: ArrayLike<number>,
@@ -30,6 +30,7 @@ export function optimize(
   slope: number,
   jShape: boolean,
   progress: (v: number) => void,
+  calc: CalculationOptions = defaultCalculation,
 ) {
   const points = listeners(
     venue,
@@ -55,6 +56,9 @@ export function optimize(
   if (initial.boxCount > 1 && !choices.length)
     throw new Error('O modelo não oferece ângulos de 1° a 8° para otimização.');
   const distances = points.map((p) => p.distance);
+  // A flown array never goes below the minimum bumper height: each candidate is raised first.
+  const fit = (a: ArrayConfig) => withMinimumTrim(model, a).config;
+  initial = fit(initial);
   const evaluate = (a: ArrayConfig) => {
     const sums = new Float64Array(points.length);
     for (const levels of predictBands(
@@ -63,6 +67,8 @@ export function optimize(
       venue,
       bands.map((b) => b.freqHz),
       points,
+      8,
+      calc,
     )) {
       levels.forEach((v, i) => (sums[i] += 10 ** (v / 10)));
     }
@@ -89,11 +95,11 @@ export function optimize(
       model.bumper.tiltRangeDeg[1],
       Math.max(model.bumper.tiltRangeDeg[0], v),
     );
-  let best = {
+  let best = fit({
     ...initial,
     bumperTiltDeg: clamp(Math.round(angle(top) * 2) / 2),
     splayDeg: initial.splayDeg.map(() => nearest),
-  };
+  });
   let after = evaluate(best);
   if (
     before.rms <= after.rms &&
@@ -118,9 +124,10 @@ export function optimize(
       for (const value of options) {
         if (value === (i < 0 ? current.bumperTiltDeg : current.splayDeg[i]))
           continue;
-        const candidate = { ...current, splayDeg: [...current.splayDeg] };
+        let candidate = { ...current, splayDeg: [...current.splayDeg] };
         if (i < 0) candidate.bumperTiltDeg = value;
         else candidate.splayDeg[i] = value;
+        candidate = fit(candidate);
         if (
           jShape &&
           candidate.splayDeg.some((v, k, a) => k > 0 && v < a[k - 1])

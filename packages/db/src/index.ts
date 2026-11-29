@@ -1,10 +1,11 @@
-import Dexie, { type Table } from 'dexie';
+import Dexie, { type Table, type Transaction } from 'dexie';
 import { z } from 'zod';
 import { legacyVr210Id, vr210Full } from './vr210full';
 import type { ModelDraft } from './modelDraft';
 export type { ModelDraft, BandDraft } from './modelDraft';
 import {
   arrayConfigSchema,
+  calculationSchema,
   layoutSchema,
   speakerModelSchema,
   venueSchema,
@@ -19,6 +20,7 @@ export const projectSchema = z
     array: arrayConfigSchema,
     model: speakerModelSchema,
     layout: layoutSchema.default({ mode: 'single' }),
+    calculation: calculationSchema.default({}),
   })
   .refine(
     (p) =>
@@ -39,14 +41,17 @@ export class Library extends Dexie {
       projects: 'id,name',
     });
     this.version(2).stores({ modelDrafts: 'id' });
-    this.version(3).stores({}).upgrade(async tx => {
+    const seedVr210 = async (tx: Transaction) => {
       const model = vr210Full();
       const models = tx.table<SpeakerModel, string>('speakerModels');
       const current = await models.get(model.id);
       if (!current || current.version < model.version) await models.put(model);
       await models.delete(legacyVr210Id);
       // Projects keep their embedded model/version so old calculations remain reproducible.
-    });
+    };
+    this.version(3).stores({}).upgrade(seedVr210);
+    // v4 of the VR210FULL (VR210FULL_v2.gll): sensitivity +7.78 dB and max input voltage.
+    this.version(4).stores({}).upgrade(seedVr210);
     this.on('populate', tx => tx.table('speakerModels').add(vr210Full()));
   }
   async saveModel(input: unknown) {

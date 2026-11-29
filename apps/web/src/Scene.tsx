@@ -41,7 +41,21 @@ export function Scene({
       }
       ctx.stroke();
       const { model, array, venue, layout } = project,
-        boxes = geometry(model, array).boxes;
+        rig = geometry(model, array),
+        boxes = rig.boxes,
+        ground = array.mounting === 'ground';
+      const topY = Math.max(
+        ...boxes.flatMap((b) => [
+          b.top.y,
+          b.bottom.y,
+          b.rearTop.y,
+          b.rearBottom.y,
+        ]),
+      );
+      // Flown: bumper reference at the trim height. Ground: top of the stack.
+      const hangY = ground ? topY : array.trimHeightM;
+      // Show boxes that fall below the floor instead of cropping them.
+      const baseY = Math.min(0, rig.lowestY);
       const centers = perspective ? transverseCenters(layout) : [0];
       const spacing = layout.mode === 'lr' ? layout.spacingM : 0;
       const far = Math.max(
@@ -49,7 +63,8 @@ export function Scene({
         array.positionX + 1,
       );
       const maxY = Math.max(
-        array.trimHeightM,
+        hangY,
+        topY,
         ...venue.audience.map(
           (s) => Math.max(s.startY, s.endY) + venue.listenerHeightM,
         ),
@@ -62,7 +77,7 @@ export function Scene({
       const half = Math.max(4, spacing / 2 + 2);
       const scale = Math.min(
         (width - 64) / (perspective ? 2 * half + far * 0.35 : far - minX),
-        (height - 86) / (maxY + (perspective ? far * 0.22 : 0) + 1),
+        (height - 86) / (maxY - baseY + (perspective ? far * 0.22 : 0) + 1),
       );
       const xy = (x: number, y: number, z = 0) =>
         [
@@ -70,7 +85,9 @@ export function Scene({
             ? (width - (2 * half + far * 0.35) * scale) / 2 +
               (half + z + 0.35 * x) * scale
             : 32 + (x - minX) * scale,
-          height - 38 - (y + (perspective ? (far - x) * 0.22 : 0)) * scale,
+          height -
+            38 -
+            (y - baseY + (perspective ? (far - x) * 0.22 : 0)) * scale,
         ] as const;
       function line(
         a: readonly [number, number],
@@ -84,6 +101,18 @@ export function Scene({
         ctx!.moveTo(...a);
         ctx!.lineTo(...b);
         ctx!.stroke();
+      }
+      const floorY = xy(0, 0)[1];
+      if (!perspective) {
+        // Floor (y = 0): shaded ground below and a clear reference line.
+        ctx.fillStyle = color('--scene-floor');
+        ctx.fillRect(0, floorY, width, height - floorY);
+        line([0, floorY], [width, floorY], color('--scene-floor-line'), 1.5);
+        ctx.fillStyle = color('--scene-floor-line');
+        ctx.font = '11px ' + color('--font-ui');
+        ctx.textAlign = 'right';
+        ctx.fillText('Piso · 0 m', width - 12, floorY + 14);
+        ctx.textAlign = 'left';
       }
       for (const s of venue.audience) {
         if (perspective) {
@@ -146,7 +175,7 @@ export function Scene({
         });
       }
       centers.forEach((z, index) => {
-        if (perspective) {
+        if (perspective && !ground) {
           ctx.setLineDash([3, 5]);
           line(
             xy(array.positionX, array.trimHeightM, z),
@@ -156,8 +185,6 @@ export function Scene({
           ctx.setLineDash([]);
         }
         for (const b of boxes) {
-          const rear = (p: { x: number; y: number }) =>
-            xy(p.x - model.depthM * b.aim.x, p.y - model.depthM * b.aim.y, z);
           const corners = perspective
             ? [
                 xy(b.top.x, b.top.y, z - model.widthM / 2),
@@ -167,11 +194,11 @@ export function Scene({
               ]
             : [
                 xy(b.top.x, b.top.y),
-                rear(b.top),
-                rear(b.bottom),
+                xy(b.rearTop.x, b.rearTop.y),
+                xy(b.rearBottom.x, b.rearBottom.y),
                 xy(b.bottom.x, b.bottom.y),
               ];
-          ctx.fillStyle = color('--scene-cabinet');
+          ctx.fillStyle = color(b.belowFloor ? '--bad' : '--scene-cabinet');
           ctx.beginPath();
           ctx.moveTo(...corners[0]);
           corners.slice(1).forEach((p) => ctx.lineTo(...p));
@@ -189,27 +216,38 @@ export function Scene({
             ctx.lineTo(...xy(b.bottom.x - insetX, b.bottom.y - insetY, sideZ));
             ctx.lineTo(...xy(b.bottom.x, b.bottom.y, sideZ));
             ctx.closePath();
-            ctx.fillStyle = color('--scene-side');
+            ctx.fillStyle = color(b.belowFloor ? '--bad' : '--scene-side');
             ctx.fill();
             ctx.stroke();
           }
-          if (!perspective)
+          if (!perspective) {
+            // Aim axis: thin line from the acoustic centre along the box axis,
+            // clipped at the floor.
+            const reach =
+              Math.max(1, far - b.center.x) / Math.max(0.1, b.aim.x);
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(0, 0, width, floorY);
+            ctx.clip();
             line(
-              xy(b.front.x, b.front.y),
-              xy(b.front.x + far * b.aim.x, b.front.y + far * b.aim.y),
-              color('--scene-ray'),
+              xy(b.center.x, b.center.y),
+              xy(b.center.x + reach * b.aim.x, b.center.y + reach * b.aim.y),
+              color('--scene-axis'),
+              0.75,
             );
+            ctx.restore();
+          }
         }
         if (perspective && centers.length === 2) {
-          const [x, y] = xy(array.positionX, array.trimHeightM, z);
+          const [x, y] = xy(array.positionX, hangY, z);
           ctx.fillStyle = color('--text');
           ctx.font = '600 14px ' + color('--font-mono');
           ctx.fillText(index === 0 ? 'L' : 'R', x - 4, y - 8);
         }
       });
       if (perspective && layout.mode === 'lr') {
-        const l = xy(array.positionX, array.trimHeightM, centers[0]),
-          r = xy(array.positionX, array.trimHeightM, centers[1]);
+        const l = xy(array.positionX, hangY, centers[0]),
+          r = xy(array.positionX, hangY, centers[1]);
         line([l[0], l[1] - 25], [r[0], r[1] - 25], color('--scene-cabinet'));
         for (const [x, y] of [l, r]) {
           line([x, y - 29], [x, y - 21], color('--scene-cabinet'));
@@ -222,6 +260,12 @@ export function Scene({
           l[1] - 30,
         );
         ctx.textAlign = 'left';
+      }
+      const sunk = boxes.findIndex((b) => b.belowFloor);
+      if (sunk >= 0) {
+        ctx.fillStyle = color('--bad');
+        ctx.font = '600 12px ' + color('--font-ui');
+        ctx.fillText('Caixa ' + (sunk + 1) + ' abaixo do piso', 18, 22);
       }
       ctx.fillStyle = color('--text-dim');
       ctx.font = '12px ' + color('--font-ui');

@@ -1,0 +1,1914 @@
+{
+ "source": "EASE GLL Viewer (AFMG), arquivo VR210FULL_v2.gll, 29/11/2026",
+ "convention": "Valores de campo distante (balão calculado a 100 m, sem atenuação do ar) referidos a 1 m. Para comparar com o motor: calcular no eixo a 100 m, sem absorção do ar, e somar 40,0 dB. Bandas 1/24 de oitava (valor na frequência indicada).",
+ "excitation": "2,83 Vrms por caixa, exceto maxSpl",
+ "cases": [
+  {
+   "id": "ease-1cx-0deg",
+   "boxes": 1,
+   "splayDeg": [],
+   "sensitivityDb": {
+    "100": 92.5,
+    "125": 95.9,
+    "160": 99.9,
+    "200": 102.6,
+    "250": 101.8,
+    "315": 103.6,
+    "400": 106.0,
+    "500": 100.8,
+    "630": 98.7,
+    "800": 101.4,
+    "1000": 101.4,
+    "1250": 101.4,
+    "1600": 101.5,
+    "2000": 101.9,
+    "2500": 101.8,
+    "3150": 101.6,
+    "4000": 101.9,
+    "5000": 101.7,
+    "6300": 101.7,
+    "8000": 101.7,
+    "10000": 101.6,
+    "12500": 101.9,
+    "16000": 101.5
+   },
+   "ratedDb": 101.2,
+   "tolerance": {
+    "1k-8k": 0.5,
+    "other": 1.0
+   }
+  },
+  {
+   "id": "ease-2cx-0deg",
+   "boxes": 2,
+   "splayDeg": [
+    0
+   ],
+   "sensitivityDb": {
+    "1000": 107.0
+   },
+   "tolerance": {
+    "all": 0.5
+   }
+  },
+  {
+   "id": "ease-8cx-0deg",
+   "boxes": 8,
+   "splayDeg": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "sensitivityDb": {
+    "100": 110.6,
+    "125": 114.0,
+    "160": 118.0,
+    "200": 120.6,
+    "250": 119.8,
+    "315": 121.7,
+    "400": 124.1,
+    "500": 118.8,
+    "630": 116.8,
+    "800": 119.4,
+    "1000": 119.4,
+    "1250": 119.5,
+    "1600": 119.5,
+    "2000": 120.0,
+    "2500": 119.9,
+    "3150": 119.6,
+    "4000": 119.9,
+    "5000": 119.7,
+    "6300": 119.7,
+    "8000": 119.6,
+    "10000": 119.4,
+    "12500": 119.6,
+    "16000": 119.0
+   },
+   "ratedDb": 119.2,
+   "tolerance": {
+    "1k-8k": 0.5,
+    "other": 1.0
+   }
+  },
+  {
+   "id": "ease-8cx-J",
+   "boxes": 8,
+   "splayDeg": [
+    0,
+    0,
+    0,
+    2,
+    4,
+    6,
+    8
+   ],
+   "note": "ângulos do EASE relativos à caixa de cima: 0,0,0,0,2,4,6,8 (o primeiro é a caixa 1 no frame)",
+   "sensitivityDb": {
+    "100": 110.3,
+    "125": 113.8,
+    "160": 117.8,
+    "200": 120.4,
+    "250": 119.5,
+    "315": 121.2,
+    "400": 123.3,
+    "500": 117.6,
+    "630": 115.0,
+    "800": 116.8,
+    "1000": 115.8,
+    "1250": 115.4,
+    "1600": 115.8,
+    "2000": 116.4,
+    "2500": 115.3,
+    "3150": 115.2,
+    "4000": 115.4,
+    "5000": 115.3,
+    "6300": 113.8,
+    "8000": 114.0,
+    "10000": 114.2,
+    "12500": 115.0,
+    "16000": 114.9
+   },
+   "ratedDb": 116.2,
+   "tolerance": {
+    "1k-8k": 1.0,
+    "other": 1.5
+   },
+   "verticalPolarNormalized": {
+    "1000": [
+     {
+      "angleDeg": -177.5,
+      "levelDb": -28.6
+     },
+     {
+      "angleDeg": -175.0,
+      "levelDb": -33.5
+     },
+     {
+      "angleDeg": -172.5,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": -170.0,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": -167.5,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": -165.0,
+      "levelDb": -39.4
+     },
+     {
+      "angleDeg": -162.5,
+      "levelDb": -37.7
+     },
+     {
+      "angleDeg": -160.0,
+      "levelDb": -39.6
+     },
+     {
+      "angleDeg": -157.5,
+      "levelDb": -38.0
+     },
+     {
+      "angleDeg": -155.0,
+      "levelDb": -35.1
+     },
+     {
+      "angleDeg": -152.5,
+      "levelDb": -38.4
+     },
+     {
+      "angleDeg": -150.0,
+      "levelDb": -38.6
+     },
+     {
+      "angleDeg": -147.5,
+      "levelDb": -33.0
+     },
+     {
+      "angleDeg": -145.0,
+      "levelDb": -32.8
+     },
+     {
+      "angleDeg": -142.5,
+      "levelDb": -38.7
+     },
+     {
+      "angleDeg": -140.0,
+      "levelDb": -36.2
+     },
+     {
+      "angleDeg": -137.5,
+      "levelDb": -29.7
+     },
+     {
+      "angleDeg": -135.0,
+      "levelDb": -28.4
+     },
+     {
+      "angleDeg": -132.5,
+      "levelDb": -30.9
+     },
+     {
+      "angleDeg": -130.0,
+      "levelDb": -33.2
+     },
+     {
+      "angleDeg": -127.5,
+      "levelDb": -28.1
+     },
+     {
+      "angleDeg": -125.0,
+      "levelDb": -25.0
+     },
+     {
+      "angleDeg": -122.5,
+      "levelDb": -23.9
+     },
+     {
+      "angleDeg": -120.0,
+      "levelDb": -23.8
+     },
+     {
+      "angleDeg": -117.5,
+      "levelDb": -24.3
+     },
+     {
+      "angleDeg": -115.0,
+      "levelDb": -25.1
+     },
+     {
+      "angleDeg": -112.5,
+      "levelDb": -26.1
+     },
+     {
+      "angleDeg": -110.0,
+      "levelDb": -25.3
+     },
+     {
+      "angleDeg": -107.5,
+      "levelDb": -22.6
+     },
+     {
+      "angleDeg": -105.0,
+      "levelDb": -20.1
+     },
+     {
+      "angleDeg": -102.5,
+      "levelDb": -18.3
+     },
+     {
+      "angleDeg": -100.0,
+      "levelDb": -17.1
+     },
+     {
+      "angleDeg": -97.5,
+      "levelDb": -16.3
+     },
+     {
+      "angleDeg": -95.0,
+      "levelDb": -15.7
+     },
+     {
+      "angleDeg": -92.5,
+      "levelDb": -15.5
+     },
+     {
+      "angleDeg": -90.0,
+      "levelDb": -15.5
+     },
+     {
+      "angleDeg": -87.5,
+      "levelDb": -16.0
+     },
+     {
+      "angleDeg": -85.0,
+      "levelDb": -16.9
+     },
+     {
+      "angleDeg": -82.5,
+      "levelDb": -18.2
+     },
+     {
+      "angleDeg": -80.0,
+      "levelDb": -20.8
+     },
+     {
+      "angleDeg": -77.5,
+      "levelDb": -25.7
+     },
+     {
+      "angleDeg": -75.0,
+      "levelDb": -27.8
+     },
+     {
+      "angleDeg": -72.5,
+      "levelDb": -22.5
+     },
+     {
+      "angleDeg": -70.0,
+      "levelDb": -19.2
+     },
+     {
+      "angleDeg": -67.5,
+      "levelDb": -18.0
+     },
+     {
+      "angleDeg": -65.0,
+      "levelDb": -18.7
+     },
+     {
+      "angleDeg": -62.5,
+      "levelDb": -22.8
+     },
+     {
+      "angleDeg": -60.0,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": -57.5,
+      "levelDb": -23.4
+     },
+     {
+      "angleDeg": -55.0,
+      "levelDb": -18.6
+     },
+     {
+      "angleDeg": -52.5,
+      "levelDb": -18.5
+     },
+     {
+      "angleDeg": -50.0,
+      "levelDb": -23.6
+     },
+     {
+      "angleDeg": -47.5,
+      "levelDb": -29.2
+     },
+     {
+      "angleDeg": -45.0,
+      "levelDb": -18.7
+     },
+     {
+      "angleDeg": -42.5,
+      "levelDb": -16.7
+     },
+     {
+      "angleDeg": -40.0,
+      "levelDb": -20.4
+     },
+     {
+      "angleDeg": -37.5,
+      "levelDb": -24.0
+     },
+     {
+      "angleDeg": -35.0,
+      "levelDb": -15.7
+     },
+     {
+      "angleDeg": -32.5,
+      "levelDb": -14.3
+     },
+     {
+      "angleDeg": -30.0,
+      "levelDb": -18.2
+     },
+     {
+      "angleDeg": -27.5,
+      "levelDb": -16.1
+     },
+     {
+      "angleDeg": -25.0,
+      "levelDb": -10.9
+     },
+     {
+      "angleDeg": -22.5,
+      "levelDb": -10.9
+     },
+     {
+      "angleDeg": -20.0,
+      "levelDb": -13.2
+     },
+     {
+      "angleDeg": -17.5,
+      "levelDb": -8.3
+     },
+     {
+      "angleDeg": -15.0,
+      "levelDb": -5.6
+     },
+     {
+      "angleDeg": -12.5,
+      "levelDb": -7.2
+     },
+     {
+      "angleDeg": -10.0,
+      "levelDb": -7.9
+     },
+     {
+      "angleDeg": -7.5,
+      "levelDb": -2.6
+     },
+     {
+      "angleDeg": -5.0,
+      "levelDb": 0.0
+     },
+     {
+      "angleDeg": -2.5,
+      "levelDb": -0.2
+     },
+     {
+      "angleDeg": 0.0,
+      "levelDb": -2.1
+     },
+     {
+      "angleDeg": 2.5,
+      "levelDb": -4.4
+     },
+     {
+      "angleDeg": 5.0,
+      "levelDb": -6.6
+     },
+     {
+      "angleDeg": 7.5,
+      "levelDb": -11.1
+     },
+     {
+      "angleDeg": 10.0,
+      "levelDb": -20.5
+     },
+     {
+      "angleDeg": 12.5,
+      "levelDb": -16.7
+     },
+     {
+      "angleDeg": 15.0,
+      "levelDb": -16.4
+     },
+     {
+      "angleDeg": 17.5,
+      "levelDb": -24.9
+     },
+     {
+      "angleDeg": 20.0,
+      "levelDb": -21.1
+     },
+     {
+      "angleDeg": 22.5,
+      "levelDb": -17.4
+     },
+     {
+      "angleDeg": 25.0,
+      "levelDb": -20.8
+     },
+     {
+      "angleDeg": 27.5,
+      "levelDb": -35.7
+     },
+     {
+      "angleDeg": 30.0,
+      "levelDb": -20.4
+     },
+     {
+      "angleDeg": 32.5,
+      "levelDb": -18.4
+     },
+     {
+      "angleDeg": 35.0,
+      "levelDb": -22.8
+     },
+     {
+      "angleDeg": 37.5,
+      "levelDb": -36.5
+     },
+     {
+      "angleDeg": 40.0,
+      "levelDb": -20.9
+     },
+     {
+      "angleDeg": 42.5,
+      "levelDb": -18.2
+     },
+     {
+      "angleDeg": 45.0,
+      "levelDb": -19.8
+     },
+     {
+      "angleDeg": 47.5,
+      "levelDb": -26.9
+     },
+     {
+      "angleDeg": 50.0,
+      "levelDb": -31.0
+     },
+     {
+      "angleDeg": 52.5,
+      "levelDb": -21.1
+     },
+     {
+      "angleDeg": 55.0,
+      "levelDb": -17.9
+     },
+     {
+      "angleDeg": 57.5,
+      "levelDb": -17.2
+     },
+     {
+      "angleDeg": 60.0,
+      "levelDb": -18.1
+     },
+     {
+      "angleDeg": 62.5,
+      "levelDb": -20.7
+     },
+     {
+      "angleDeg": 65.0,
+      "levelDb": -25.8
+     },
+     {
+      "angleDeg": 67.5,
+      "levelDb": -32.6
+     },
+     {
+      "angleDeg": 70.0,
+      "levelDb": -23.8
+     },
+     {
+      "angleDeg": 72.5,
+      "levelDb": -19.7
+     },
+     {
+      "angleDeg": 75.0,
+      "levelDb": -17.4
+     },
+     {
+      "angleDeg": 77.5,
+      "levelDb": -16.0
+     },
+     {
+      "angleDeg": 80.0,
+      "levelDb": -15.3
+     },
+     {
+      "angleDeg": 82.5,
+      "levelDb": -14.9
+     },
+     {
+      "angleDeg": 85.0,
+      "levelDb": -14.9
+     },
+     {
+      "angleDeg": 87.5,
+      "levelDb": -15.3
+     },
+     {
+      "angleDeg": 90.0,
+      "levelDb": -15.8
+     },
+     {
+      "angleDeg": 92.5,
+      "levelDb": -16.5
+     },
+     {
+      "angleDeg": 95.0,
+      "levelDb": -17.5
+     },
+     {
+      "angleDeg": 97.5,
+      "levelDb": -18.9
+     },
+     {
+      "angleDeg": 100.0,
+      "levelDb": -20.7
+     },
+     {
+      "angleDeg": 102.5,
+      "levelDb": -23.5
+     },
+     {
+      "angleDeg": 105.0,
+      "levelDb": -27.4
+     },
+     {
+      "angleDeg": 107.5,
+      "levelDb": -31.3
+     },
+     {
+      "angleDeg": 110.0,
+      "levelDb": -32.4
+     },
+     {
+      "angleDeg": 112.5,
+      "levelDb": -31.7
+     },
+     {
+      "angleDeg": 115.0,
+      "levelDb": -31.9
+     },
+     {
+      "angleDeg": 117.5,
+      "levelDb": -34.2
+     },
+     {
+      "angleDeg": 120.0,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": 122.5,
+      "levelDb": -38.8
+     },
+     {
+      "angleDeg": 125.0,
+      "levelDb": -33.9
+     },
+     {
+      "angleDeg": 127.5,
+      "levelDb": -33.6
+     },
+     {
+      "angleDeg": 130.0,
+      "levelDb": -36.6
+     },
+     {
+      "angleDeg": 132.5,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": 135.0,
+      "levelDb": -36.4
+     },
+     {
+      "angleDeg": 137.5,
+      "levelDb": -35.9
+     },
+     {
+      "angleDeg": 140.0,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": 142.5,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": 145.0,
+      "levelDb": -37.7
+     },
+     {
+      "angleDeg": 147.5,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": 150.0,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": 152.5,
+      "levelDb": -38.6
+     },
+     {
+      "angleDeg": 155.0,
+      "levelDb": -38.8
+     },
+     {
+      "angleDeg": 157.5,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": 160.0,
+      "levelDb": -38.8
+     },
+     {
+      "angleDeg": 162.5,
+      "levelDb": -35.8
+     },
+     {
+      "angleDeg": 165.0,
+      "levelDb": -35.3
+     },
+     {
+      "angleDeg": 167.5,
+      "levelDb": -35.2
+     },
+     {
+      "angleDeg": 170.0,
+      "levelDb": -36.4
+     },
+     {
+      "angleDeg": 172.5,
+      "levelDb": -36.0
+     },
+     {
+      "angleDeg": 175.0,
+      "levelDb": -30.2
+     },
+     {
+      "angleDeg": 177.5,
+      "levelDb": -27.7
+     },
+     {
+      "angleDeg": 180.0,
+      "levelDb": -23.8
+     }
+    ],
+    "4000": [
+     {
+      "angleDeg": -177.5,
+      "levelDb": -38.1
+     },
+     {
+      "angleDeg": -175.0,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": -172.5,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": -170.0,
+      "levelDb": -39.7
+     },
+     {
+      "angleDeg": -167.5,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": -165.0,
+      "levelDb": -30.7
+     },
+     {
+      "angleDeg": -162.5,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": -160.0,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": -157.5,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": -155.0,
+      "levelDb": -36.6
+     },
+     {
+      "angleDeg": -152.5,
+      "levelDb": -32.2
+     },
+     {
+      "angleDeg": -150.0,
+      "levelDb": -34.5
+     },
+     {
+      "angleDeg": -147.5,
+      "levelDb": -29.4
+     },
+     {
+      "angleDeg": -145.0,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": -142.5,
+      "levelDb": -34.6
+     },
+     {
+      "angleDeg": -140.0,
+      "levelDb": -32.4
+     },
+     {
+      "angleDeg": -137.5,
+      "levelDb": -32.0
+     },
+     {
+      "angleDeg": -135.0,
+      "levelDb": -36.6
+     },
+     {
+      "angleDeg": -132.5,
+      "levelDb": -35.2
+     },
+     {
+      "angleDeg": -130.0,
+      "levelDb": -36.2
+     },
+     {
+      "angleDeg": -127.5,
+      "levelDb": -26.6
+     },
+     {
+      "angleDeg": -125.0,
+      "levelDb": -29.0
+     },
+     {
+      "angleDeg": -122.5,
+      "levelDb": -32.0
+     },
+     {
+      "angleDeg": -120.0,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": -117.5,
+      "levelDb": -36.8
+     },
+     {
+      "angleDeg": -115.0,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": -112.5,
+      "levelDb": -39.3
+     },
+     {
+      "angleDeg": -110.0,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": -107.5,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": -105.0,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": -102.5,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": -100.0,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": -97.5,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": -95.0,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": -92.5,
+      "levelDb": -39.6
+     },
+     {
+      "angleDeg": -90.0,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": -87.5,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": -85.0,
+      "levelDb": -34.0
+     },
+     {
+      "angleDeg": -82.5,
+      "levelDb": -30.9
+     },
+     {
+      "angleDeg": -80.0,
+      "levelDb": -29.8
+     },
+     {
+      "angleDeg": -77.5,
+      "levelDb": -27.6
+     },
+     {
+      "angleDeg": -75.0,
+      "levelDb": -23.4
+     },
+     {
+      "angleDeg": -72.5,
+      "levelDb": -21.3
+     },
+     {
+      "angleDeg": -70.0,
+      "levelDb": -19.0
+     },
+     {
+      "angleDeg": -67.5,
+      "levelDb": -17.0
+     },
+     {
+      "angleDeg": -65.0,
+      "levelDb": -18.0
+     },
+     {
+      "angleDeg": -62.5,
+      "levelDb": -20.4
+     },
+     {
+      "angleDeg": -60.0,
+      "levelDb": -22.0
+     },
+     {
+      "angleDeg": -57.5,
+      "levelDb": -12.1
+     },
+     {
+      "angleDeg": -55.0,
+      "levelDb": -13.5
+     },
+     {
+      "angleDeg": -52.5,
+      "levelDb": -10.2
+     },
+     {
+      "angleDeg": -50.0,
+      "levelDb": -18.5
+     },
+     {
+      "angleDeg": -47.5,
+      "levelDb": -21.9
+     },
+     {
+      "angleDeg": -45.0,
+      "levelDb": -20.2
+     },
+     {
+      "angleDeg": -42.5,
+      "levelDb": -16.0
+     },
+     {
+      "angleDeg": -40.0,
+      "levelDb": -15.5
+     },
+     {
+      "angleDeg": -37.5,
+      "levelDb": -26.2
+     },
+     {
+      "angleDeg": -35.0,
+      "levelDb": -9.2
+     },
+     {
+      "angleDeg": -32.5,
+      "levelDb": -15.5
+     },
+     {
+      "angleDeg": -30.0,
+      "levelDb": -20.6
+     },
+     {
+      "angleDeg": -27.5,
+      "levelDb": -21.8
+     },
+     {
+      "angleDeg": -25.0,
+      "levelDb": -19.6
+     },
+     {
+      "angleDeg": -22.5,
+      "levelDb": -10.6
+     },
+     {
+      "angleDeg": -20.0,
+      "levelDb": -9.9
+     },
+     {
+      "angleDeg": -17.5,
+      "levelDb": -9.4
+     },
+     {
+      "angleDeg": -15.0,
+      "levelDb": -11.3
+     },
+     {
+      "angleDeg": -12.5,
+      "levelDb": -9.6
+     },
+     {
+      "angleDeg": -10.0,
+      "levelDb": -10.6
+     },
+     {
+      "angleDeg": -7.5,
+      "levelDb": -6.8
+     },
+     {
+      "angleDeg": -5.0,
+      "levelDb": -5.0
+     },
+     {
+      "angleDeg": -2.5,
+      "levelDb": -2.8
+     },
+     {
+      "angleDeg": 0.0,
+      "levelDb": 0.0
+     },
+     {
+      "angleDeg": 2.5,
+      "levelDb": -12.3
+     },
+     {
+      "angleDeg": 5.0,
+      "levelDb": -13.3
+     },
+     {
+      "angleDeg": 7.5,
+      "levelDb": -14.7
+     },
+     {
+      "angleDeg": 10.0,
+      "levelDb": -18.1
+     },
+     {
+      "angleDeg": 12.5,
+      "levelDb": -27.9
+     },
+     {
+      "angleDeg": 15.0,
+      "levelDb": -13.0
+     },
+     {
+      "angleDeg": 17.5,
+      "levelDb": -15.8
+     },
+     {
+      "angleDeg": 20.0,
+      "levelDb": -17.4
+     },
+     {
+      "angleDeg": 22.5,
+      "levelDb": -17.8
+     },
+     {
+      "angleDeg": 25.0,
+      "levelDb": -20.8
+     },
+     {
+      "angleDeg": 27.5,
+      "levelDb": -15.9
+     },
+     {
+      "angleDeg": 30.0,
+      "levelDb": -10.3
+     },
+     {
+      "angleDeg": 32.5,
+      "levelDb": -11.4
+     },
+     {
+      "angleDeg": 35.0,
+      "levelDb": -19.9
+     },
+     {
+      "angleDeg": 37.5,
+      "levelDb": -19.6
+     },
+     {
+      "angleDeg": 40.0,
+      "levelDb": -17.2
+     },
+     {
+      "angleDeg": 42.5,
+      "levelDb": -17.1
+     },
+     {
+      "angleDeg": 45.0,
+      "levelDb": -22.4
+     },
+     {
+      "angleDeg": 47.5,
+      "levelDb": -17.0
+     },
+     {
+      "angleDeg": 50.0,
+      "levelDb": -15.5
+     },
+     {
+      "angleDeg": 52.5,
+      "levelDb": -10.9
+     },
+     {
+      "angleDeg": 55.0,
+      "levelDb": -14.5
+     },
+     {
+      "angleDeg": 57.5,
+      "levelDb": -24.4
+     },
+     {
+      "angleDeg": 60.0,
+      "levelDb": -33.1
+     },
+     {
+      "angleDeg": 62.5,
+      "levelDb": -39.0
+     },
+     {
+      "angleDeg": 65.0,
+      "levelDb": -35.8
+     },
+     {
+      "angleDeg": 67.5,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": 70.0,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": 72.5,
+      "levelDb": -37.8
+     },
+     {
+      "angleDeg": 75.0,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": 77.5,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": 80.0,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": 82.5,
+      "levelDb": -39.8
+     },
+     {
+      "angleDeg": 85.0,
+      "levelDb": -39.6
+     },
+     {
+      "angleDeg": 87.5,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": 90.0,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": 92.5,
+      "levelDb": -38.2
+     },
+     {
+      "angleDeg": 95.0,
+      "levelDb": -39.2
+     },
+     {
+      "angleDeg": 97.5,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": 100.0,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": 102.5,
+      "levelDb": -39.4
+     },
+     {
+      "angleDeg": 105.0,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": 107.5,
+      "levelDb": -39.5
+     },
+     {
+      "angleDeg": 110.0,
+      "levelDb": -38.4
+     },
+     {
+      "angleDeg": 112.5,
+      "levelDb": -37.8
+     },
+     {
+      "angleDeg": 115.0,
+      "levelDb": -32.9
+     },
+     {
+      "angleDeg": 117.5,
+      "levelDb": -34.6
+     },
+     {
+      "angleDeg": 120.0,
+      "levelDb": -32.0
+     },
+     {
+      "angleDeg": 122.5,
+      "levelDb": -32.8
+     },
+     {
+      "angleDeg": 125.0,
+      "levelDb": -26.3
+     },
+     {
+      "angleDeg": 127.5,
+      "levelDb": -27.6
+     },
+     {
+      "angleDeg": 130.0,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": 132.5,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": 135.0,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": 137.5,
+      "levelDb": -37.7
+     },
+     {
+      "angleDeg": 140.0,
+      "levelDb": -36.1
+     },
+     {
+      "angleDeg": 142.5,
+      "levelDb": -36.5
+     },
+     {
+      "angleDeg": 145.0,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": 147.5,
+      "levelDb": -28.9
+     },
+     {
+      "angleDeg": 150.0,
+      "levelDb": -37.3
+     },
+     {
+      "angleDeg": 152.5,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": 155.0,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": 157.5,
+      "levelDb": -38.1
+     },
+     {
+      "angleDeg": 160.0,
+      "levelDb": -38.2
+     },
+     {
+      "angleDeg": 162.5,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": 165.0,
+      "levelDb": -31.3
+     },
+     {
+      "angleDeg": 167.5,
+      "levelDb": -38.5
+     },
+     {
+      "angleDeg": 170.0,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": 172.5,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": 175.0,
+      "levelDb": -37.2
+     },
+     {
+      "angleDeg": 177.5,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": 180.0,
+      "levelDb": -34.1
+     }
+    ],
+    "8000": [
+     {
+      "angleDeg": -177.5,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": -175.0,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": -172.5,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": -170.0,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": -167.5,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": -165.0,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": -162.5,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": -160.0,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": -157.5,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": -155.0,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": -152.5,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": -150.0,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": -147.5,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": -145.0,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": -142.5,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": -140.0,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": -137.5,
+      "levelDb": -39.2
+     },
+     {
+      "angleDeg": -135.0,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": -132.5,
+      "levelDb": -39.0
+     },
+     {
+      "angleDeg": -130.0,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": -127.5,
+      "levelDb": -36.3
+     },
+     {
+      "angleDeg": -125.0,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": -122.5,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": -120.0,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": -117.5,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": -115.0,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": -112.5,
+      "levelDb": -39.1
+     },
+     {
+      "angleDeg": -110.0,
+      "levelDb": -32.5
+     },
+     {
+      "angleDeg": -107.5,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": -105.0,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": -102.5,
+      "levelDb": -38.3
+     },
+     {
+      "angleDeg": -100.0,
+      "levelDb": -38.6
+     },
+     {
+      "angleDeg": -97.5,
+      "levelDb": -37.2
+     },
+     {
+      "angleDeg": -95.0,
+      "levelDb": -34.4
+     },
+     {
+      "angleDeg": -92.5,
+      "levelDb": -31.8
+     },
+     {
+      "angleDeg": -90.0,
+      "levelDb": -29.2
+     },
+     {
+      "angleDeg": -87.5,
+      "levelDb": -25.6
+     },
+     {
+      "angleDeg": -85.0,
+      "levelDb": -23.9
+     },
+     {
+      "angleDeg": -82.5,
+      "levelDb": -25.3
+     },
+     {
+      "angleDeg": -80.0,
+      "levelDb": -25.8
+     },
+     {
+      "angleDeg": -77.5,
+      "levelDb": -25.8
+     },
+     {
+      "angleDeg": -75.0,
+      "levelDb": -23.1
+     },
+     {
+      "angleDeg": -72.5,
+      "levelDb": -19.8
+     },
+     {
+      "angleDeg": -70.0,
+      "levelDb": -17.3
+     },
+     {
+      "angleDeg": -67.5,
+      "levelDb": -27.3
+     },
+     {
+      "angleDeg": -65.0,
+      "levelDb": -34.6
+     },
+     {
+      "angleDeg": -62.5,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": -60.0,
+      "levelDb": -26.7
+     },
+     {
+      "angleDeg": -57.5,
+      "levelDb": -25.4
+     },
+     {
+      "angleDeg": -55.0,
+      "levelDb": -22.5
+     },
+     {
+      "angleDeg": -52.5,
+      "levelDb": -26.4
+     },
+     {
+      "angleDeg": -50.0,
+      "levelDb": -22.0
+     },
+     {
+      "angleDeg": -47.5,
+      "levelDb": -30.4
+     },
+     {
+      "angleDeg": -45.0,
+      "levelDb": -18.0
+     },
+     {
+      "angleDeg": -42.5,
+      "levelDb": -18.7
+     },
+     {
+      "angleDeg": -40.0,
+      "levelDb": -16.6
+     },
+     {
+      "angleDeg": -37.5,
+      "levelDb": -19.9
+     },
+     {
+      "angleDeg": -35.0,
+      "levelDb": -18.5
+     },
+     {
+      "angleDeg": -32.5,
+      "levelDb": -18.9
+     },
+     {
+      "angleDeg": -30.0,
+      "levelDb": -33.0
+     },
+     {
+      "angleDeg": -27.5,
+      "levelDb": -11.0
+     },
+     {
+      "angleDeg": -25.0,
+      "levelDb": -15.1
+     },
+     {
+      "angleDeg": -22.5,
+      "levelDb": -9.5
+     },
+     {
+      "angleDeg": -20.0,
+      "levelDb": -7.9
+     },
+     {
+      "angleDeg": -17.5,
+      "levelDb": -10.2
+     },
+     {
+      "angleDeg": -15.0,
+      "levelDb": -9.4
+     },
+     {
+      "angleDeg": -12.5,
+      "levelDb": -8.9
+     },
+     {
+      "angleDeg": -10.0,
+      "levelDb": -13.3
+     },
+     {
+      "angleDeg": -7.5,
+      "levelDb": -8.3
+     },
+     {
+      "angleDeg": -5.0,
+      "levelDb": -10.1
+     },
+     {
+      "angleDeg": -2.5,
+      "levelDb": -11.0
+     },
+     {
+      "angleDeg": 0.0,
+      "levelDb": 0.0
+     },
+     {
+      "angleDeg": 2.5,
+      "levelDb": -16.2
+     },
+     {
+      "angleDeg": 5.0,
+      "levelDb": -17.2
+     },
+     {
+      "angleDeg": 7.5,
+      "levelDb": -20.2
+     },
+     {
+      "angleDeg": 10.0,
+      "levelDb": -19.5
+     },
+     {
+      "angleDeg": 12.5,
+      "levelDb": -10.9
+     },
+     {
+      "angleDeg": 15.0,
+      "levelDb": -6.2
+     },
+     {
+      "angleDeg": 17.5,
+      "levelDb": -15.0
+     },
+     {
+      "angleDeg": 20.0,
+      "levelDb": -24.8
+     },
+     {
+      "angleDeg": 22.5,
+      "levelDb": -13.8
+     },
+     {
+      "angleDeg": 25.0,
+      "levelDb": -19.0
+     },
+     {
+      "angleDeg": 27.5,
+      "levelDb": -24.6
+     },
+     {
+      "angleDeg": 30.0,
+      "levelDb": -21.5
+     },
+     {
+      "angleDeg": 32.5,
+      "levelDb": -13.9
+     },
+     {
+      "angleDeg": 35.0,
+      "levelDb": -22.3
+     },
+     {
+      "angleDeg": 37.5,
+      "levelDb": -29.8
+     },
+     {
+      "angleDeg": 40.0,
+      "levelDb": -26.5
+     },
+     {
+      "angleDeg": 42.5,
+      "levelDb": -24.5
+     },
+     {
+      "angleDeg": 45.0,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": 47.5,
+      "levelDb": -25.8
+     },
+     {
+      "angleDeg": 50.0,
+      "levelDb": -24.8
+     },
+     {
+      "angleDeg": 52.5,
+      "levelDb": -25.6
+     },
+     {
+      "angleDeg": 55.0,
+      "levelDb": -31.0
+     },
+     {
+      "angleDeg": 57.5,
+      "levelDb": -30.5
+     },
+     {
+      "angleDeg": 60.0,
+      "levelDb": -28.3
+     },
+     {
+      "angleDeg": 62.5,
+      "levelDb": -27.6
+     },
+     {
+      "angleDeg": 65.0,
+      "levelDb": -23.4
+     },
+     {
+      "angleDeg": 67.5,
+      "levelDb": -20.7
+     },
+     {
+      "angleDeg": 70.0,
+      "levelDb": -17.7
+     },
+     {
+      "angleDeg": 72.5,
+      "levelDb": -23.7
+     },
+     {
+      "angleDeg": 75.0,
+      "levelDb": -36.7
+     },
+     {
+      "angleDeg": 77.5,
+      "levelDb": -37.2
+     },
+     {
+      "angleDeg": 80.0,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": 82.5,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": 85.0,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": 87.5,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": 90.0,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": 92.5,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": 95.0,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": 97.5,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": 100.0,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": 102.5,
+      "levelDb": -39.2
+     },
+     {
+      "angleDeg": 105.0,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": 107.5,
+      "levelDb": -36.3
+     },
+     {
+      "angleDeg": 110.0,
+      "levelDb": -33.4
+     },
+     {
+      "angleDeg": 112.5,
+      "levelDb": -39.6
+     },
+     {
+      "angleDeg": 115.0,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": 117.5,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": 120.0,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": 122.5,
+      "levelDb": -38.8
+     },
+     {
+      "angleDeg": 125.0,
+      "levelDb": -34.9
+     },
+     {
+      "angleDeg": 127.5,
+      "levelDb": -36.1
+     },
+     {
+      "angleDeg": 130.0,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": 132.5,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": 135.0,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": 137.5,
+      "levelDb": -38.4
+     },
+     {
+      "angleDeg": 140.0,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": 142.5,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": 145.0,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": 147.5,
+      "levelDb": -38.9
+     },
+     {
+      "angleDeg": 150.0,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": 152.5,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": 155.0,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": 157.5,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": 160.0,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": 162.5,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": 165.0,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": 167.5,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": 170.0,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": 172.5,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": 175.0,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": 177.5,
+      "levelDb": -40.0
+     },
+     {
+      "angleDeg": 180.0,
+      "levelDb": -40.0
+     }
+    ]
+   },
+   "polarNote": "0 = frente, negativo = para baixo, normalizado ao máximo, passo 2,5°. Comparar forma do lóbulo principal (posição do pico ±2,5°, largura −6 dB ±2,5°)."
+  },
+  {
+   "id": "ease-1cx-maxspl",
+   "boxes": 1,
+   "excitation": "maxInputVoltage (IEC 60268-1 Program)",
+   "maxSplDb": {
+    "100": 102.5,
+    "125": 106.4,
+    "160": 110.7,
+    "200": 113.4,
+    "250": 112.8,
+    "315": 114.6,
+    "400": 117.0,
+    "500": 111.7,
+    "630": 109.7,
+    "800": 112.4,
+    "1000": 112.2,
+    "1250": 112.1,
+    "1600": 111.9,
+    "2000": 111.9,
+    "2500": 111.3,
+    "3150": 110.1,
+    "4000": 109.2,
+    "5000": 107.7,
+    "6300": 105.8,
+    "8000": 103.4,
+    "10000": 100.9,
+    "12500": 98.3,
+    "16000": 94.5
+   },
+   "broadbandSumDb": 133.6,
+   "tolerance": {
+    "all": 0.5
+   },
+   "formula": "maxSPL(f) = sens(f) + Vmax(f)[dBV] - 20*log10(2,83); soma de banda larga = soma em potência das 241 bandas de 1/24 oct (verificado: erro < 0,14 dB)"
+  }
+ ]
+}

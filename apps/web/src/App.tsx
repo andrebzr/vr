@@ -30,8 +30,14 @@ import { DistancePlot } from './DistancePlot';
 import { create } from 'zustand';
 import { useEffect, useState } from 'react';
 import { db, projectSchema, type Project, type ModelDraft } from '@lap/db';
-import { geometry } from '@lap/core/geometry';
-import { type SpeakerModel } from '@lap/core';
+import {
+  formatMeters,
+  geometry,
+  minimumTrimHeight,
+  FLOOR_CLEARANCE_M,
+} from '@lap/core/geometry';
+import { defaultCalculation } from '@lap/core/acoustics';
+import { type CalculationOptions, type SpeakerModel } from '@lap/core';
 import { generic } from '../../../packages/core/test/fixtures/generic';
 import { Viewport } from './Viewport';
 import { Report } from './Report';
@@ -40,6 +46,37 @@ import { ModelForm } from './ModelForm';
 import { legacyVr210Id } from './vr210full';
 import { Spectrum } from './Spectrum';
 import { Optimize } from './Optimize';
+import { Validation } from './Validation';
+import { validationModel } from './referenceValidation';
+import { describeCalculation, guardTrim } from './arrayGuard';
+
+const excitationOptions = [
+  ['maxSpl', 'SPL máximo (EASE)'],
+  ['voltage', 'Tensão'],
+  ['relative', 'Relativo'],
+] as const satisfies readonly (readonly [
+  CalculationOptions['excitation'],
+  string,
+])[];
+const excitationHints: Record<CalculationOptions['excitation'], string> = {
+  maxSpl:
+    'Cada caixa no limite de tensão de entrada por banda (dados do arquivo GLL).',
+  voltage:
+    'Mesma tensão RMS em todas as bandas. Padrão EASE: 2,83 V (1 W em 8 Ω).',
+  relative: 'Níveis relativos: 0 dB = uma caixa a 1 m, no eixo.',
+};
+const sourceOptions = [
+  ['ease', 'Compatível EASE (1 fonte/caixa)'],
+  ['realistic', 'Realista (sub-fontes)'],
+] as const satisfies readonly (readonly [
+  CalculationOptions['sourceMode'],
+  string,
+])[];
+const sourceHints: Record<CalculationOptions['sourceMode'], string> = {
+  ease: 'Uma fonte pontual por caixa, como no EASE Focus. Use para comparar com o EASE.',
+  realistic:
+    'Cada caixa vira várias fontes ao longo da face: campo próximo mais fiel.',
+};
 
 const demo = (): Project => ({
   id: crypto.randomUUID(),
@@ -53,7 +90,9 @@ const demo = (): Project => ({
     positionX: 0,
     bumperTiltDeg: 4,
     splayDeg: Array(11).fill(2),
+    mounting: 'flown',
   },
+  calculation: { ...defaultCalculation },
   venue: {
     name: 'Plateia',
     temperatureC: 20,
@@ -89,7 +128,23 @@ export function App() {
   const [initialReference, setInitialReference] = useState(false);
   const [storedDraft, setStoredDraft] = useState<ModelDraft>();
   const [predictionError, setPredictionError] = useState('');
-  const { model, array, venue, layout } = project;
+  const [trimNotice, setTrimNotice] = useState<string | null>(null);
+  const { model, array, venue, layout, calculation } = project;
+  const ground = array.mounting === 'ground';
+  /** Every array/model change goes through the bumper lock (minimum trim). */
+  function applyProject(next: Project, opened = false) {
+    const guarded = guardTrim(next);
+    setProject(guarded.project);
+    setTrimNotice(guarded.notice);
+    if (opened)
+      message(
+        guarded.notice
+          ? 'Projeto aberto. ' + guarded.notice + '.'
+          : 'Projeto aberto.',
+      );
+  }
+  const updateCalculation = (changes: Partial<CalculationOptions>) =>
+    setProject({ ...project, calculation: { ...calculation, ...changes } });
   async function refresh() {
     setProjects(await db.projects.toArray());
     setModels(await db.speakerModels.toArray());
@@ -138,15 +193,28 @@ export function App() {
     };
   }, [project, frequency]);
   const updateArray = (changes: Partial<Project['array']>) =>
-    setProject({ ...project, array: { ...array, ...changes } });
+    applyProject({ ...project, array: { ...array, ...changes } });
+  /** Optimizer results arrive with the trim already raised by core; say so. */
+  const applyOptimized = (config: Project['array']) => {
+    const raised =
+      config.mounting !== 'ground' && config.trimHeightM > array.trimHeightM;
+    applyProject({ ...project, array: config });
+    if (raised) {
+      const note =
+        'Bumper elevado para ' +
+        formatMeters(config.trimHeightM) +
+        ' m pelo otimizador';
+      setTrimNotice(note);
+      message(note + '.');
+    }
+  };
   const loadProject = (p: Project) => {
-    setProject(p);
+    applyProject(p, true);
     setFrequency(
       p.model.bands.some((b) => b.freqHz === 1000)
         ? 1000
         : p.model.bands[0].freqHz,
     );
-    message('Projeto aberto.');
   };
   const chooseModel = (m: SpeakerModel) => {
     const count = Math.min(array.boxCount, m.maxBoxesPerArray);
@@ -172,6 +240,10 @@ export function App() {
     });
   };
   const rig = geometry(model, array);
+  const minimumTrim = minimumTrimHeight(model, array);
+  const calcLabel = describeCalculation(calculation);
+  const missingMaxSpl =
+    calculation.excitation === 'maxSpl' && !model.maxInputVoltageDbV;
   const max = levels?.reduce((a, b) => Math.max(a, b), -Infinity),
     min = levels?.reduce((a, b) => Math.min(a, b), Infinity);
 
@@ -331,6 +403,69 @@ export function App() {
           setProject({ ...project, venue: { ...venue, humidityPct } })
         }
       />
+      <label className="field">
+        Excitação
+        <select
+          value={calculation.excitation}
+          aria-describedby="excitation-hint"
+          onChange={(e) => {
+            const option = excitationOptions.find(
+              ([key]) => key === e.target.value,
+            );
+            if (option) updateCalculation({ excitation: option[0] });
+          }}
+        >
+          {excitationOptions.map(([key, label]) => (
+            <option key={key} value={key}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <small
+        id="excitation-hint"
+        className="field-hint"
+        data-tone={missingMaxSpl ? 'warn' : 'dim'}
+        role={missingMaxSpl ? 'alert' : undefined}
+      >
+        {missingMaxSpl
+          ? 'Este modelo não tem a tensão máxima de entrada por banda; use o modo Tensão.'
+          : excitationHints[calculation.excitation]}
+      </small>
+      <Field
+        label="Tensão (V)"
+        min={0.001}
+        value={calculation.voltageV}
+        disabled={calculation.excitation !== 'voltage'}
+        hint={
+          calculation.excitation !== 'voltage'
+            ? 'Disponível só com a excitação Tensão.'
+            : undefined
+        }
+        onChange={(voltageV) => updateCalculation({ voltageV })}
+      />
+      <label className="field">
+        Fontes
+        <select
+          value={calculation.sourceMode}
+          aria-describedby="sources-hint"
+          onChange={(e) => {
+            const option = sourceOptions.find(
+              ([key]) => key === e.target.value,
+            );
+            if (option) updateCalculation({ sourceMode: option[0] });
+          }}
+        >
+          {sourceOptions.map(([key, label]) => (
+            <option key={key} value={key}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <small id="sources-hint" className="field-hint">
+        {sourceHints[calculation.sourceMode]}
+      </small>
     </Panel>
   );
   const bandPanel = (
@@ -376,14 +511,53 @@ export function App() {
           })
         }
       />
+      <label className="field">
+        Montagem
+        <select
+          value={ground ? 'ground' : 'flown'}
+          onChange={(e) =>
+            updateArray({
+              mounting: e.target.value === 'ground' ? 'ground' : 'flown',
+            })
+          }
+        >
+          <option value="flown">Suspenso</option>
+          <option value="ground">Empilhado no chão</option>
+        </select>
+      </label>
+      {ground ? (
+        <>
+          <div className="data-row">
+            <span>Altura do bumper</span>
+            <strong>Não se aplica</strong>
+          </div>
+          <small className="field-hint">
+            Empilhado no chão: a caixa 1 apoia no piso e as demais sobem a
+            partir dela.
+          </small>
+        </>
+      ) : (
+        <Field
+          label="Altura do bumper (m)"
+          commitOnBlur
+          min={0.01}
+          value={array.trimHeightM}
+          hint={
+            trimNotice ??
+            'Mínimo para ' +
+              array.boxCount +
+              ' caixas: ' +
+              formatMeters(minimumTrim) +
+              ' m (folga de ' +
+              formatMeters(FLOOR_CLEARANCE_M) +
+              ' m do piso).'
+          }
+          hintTone={trimNotice ? 'warn' : 'dim'}
+          onChange={(trimHeightM) => updateArray({ trimHeightM })}
+        />
+      )}
       <Field
-        label="Altura do bumper (m)"
-        min={0.01}
-        value={array.trimHeightM}
-        onChange={(trimHeightM) => updateArray({ trimHeightM })}
-      />
-      <Field
-        label="Inclinação do bumper (°)"
+        label={ground ? 'Inclinação da base (°)' : 'Inclinação do bumper (°)'}
         min={model.bumper.tiltRangeDeg?.[0]}
         max={model.bumper.tiltRangeDeg?.[1]}
         value={array.bumperTiltDeg}
@@ -435,17 +609,19 @@ export function App() {
         <span>Massa por array</span>
         <strong>{rig.weight.toLocaleString('pt-BR')} kg</strong>
       </div>
-      <p className={rig.withinLoad ? 'load-ok' : 'load-warning'}>
-        {rig.withinLoad ? (
+      <p className={ground || rig.withinLoad ? 'load-ok' : 'load-warning'}>
+        {ground || rig.withinLoad ? (
           <CheckCircle2 size={15} />
         ) : (
           <CircleAlert size={15} />
         )}
-        {rig.withinLoad == null
-          ? 'Carga máxima do bumper desconhecida'
-          : rig.withinLoad
-            ? 'Dentro do limite de carga'
-            : 'Carga acima do limite cadastrado'}
+        {ground
+          ? 'Apoiado no piso: sem carga no bumper'
+          : rig.withinLoad == null
+            ? 'Carga máxima do bumper desconhecida'
+            : rig.withinLoad
+              ? 'Dentro do limite de carga'
+              : 'Carga acima do limite cadastrado'}
       </p>
     </Panel>
   );
@@ -468,7 +644,9 @@ export function App() {
           ? 'Resultados'
           : page === 'report'
             ? 'Relatório'
-            : 'Array';
+            : page === 'validation'
+              ? 'Validação do motor'
+              : 'Array';
   return (
     <>
       <AppShell
@@ -529,7 +707,8 @@ export function App() {
                   {model.model} ·{' '}
                   {frequency > 0
                     ? frequency.toLocaleString('pt-BR') + ' Hz'
-                    : 'Banda larga'}
+                    : 'Banda larga'}{' '}
+                  · {calcLabel.excitation}
                 </small>
               </div>
             </div>
@@ -752,9 +931,17 @@ export function App() {
                   </div>
                 </Panel>
                 <div className="detail-block">
-                  <Optimize project={project} apply={updateArray} />
+                  <Optimize project={project} apply={applyOptimized} />
                 </div>
               </div>
+            )}
+            {page === 'validation' && (
+              <Validation
+                key={
+                  validationModel(models).id + validationModel(models).version
+                }
+                model={validationModel(models)}
+              />
             )}
             {page === 'results' && (
               <div className="detail-grid">
@@ -777,7 +964,7 @@ export function App() {
         )}
       </AppShell>
       <div className="report-copy" data-preview={page === 'report'}>
-        <Report project={project} levels={levels} />
+        <Report project={project} levels={levels} models={models} />
       </div>
     </>
   );

@@ -32,6 +32,10 @@ type NumberFieldProps = {
   min?: number;
   max?: number;
   step?: number | 'any';
+  disabled?: boolean;
+  /** Helper text under the field (e.g. why it is disabled or its lower limit). */
+  hint?: string;
+  hintTone?: 'dim' | 'warn';
 };
 
 const format = (n: number) => String(n).replace('.', ',');
@@ -45,6 +49,9 @@ export function NumberField({
   min,
   max,
   step = 'any',
+  disabled = false,
+  hint,
+  hintTone = 'dim',
 }: NumberFieldProps) {
   const id = useId();
   const [draft, setDraft] = useState<string | null>(null);
@@ -62,7 +69,7 @@ export function NumberField({
     if (step === 1 && !Number.isInteger(n)) return 'Use um número inteiro.';
     return '';
   }
-  const error = validation(parsed);
+  const error = disabled ? '' : validation(parsed);
   function commit() {
     if (commitOnBlur && parsed !== undefined && !error && parsed !== value)
       onChange(parsed);
@@ -93,7 +100,10 @@ export function NumberField({
           aria-valuemax={max}
           aria-valuenow={parsed !== undefined && !error ? parsed : value}
           aria-invalid={Boolean(error)}
-          aria-describedby={error ? id + '-error' : undefined}
+          aria-describedby={
+            error ? id + '-error' : hint ? id + '-hint' : undefined
+          }
+          disabled={disabled}
           value={text}
           onBlur={commit}
           onChange={(e) => {
@@ -129,7 +139,7 @@ export function NumberField({
           <button
             type="button"
             aria-label={'Aumentar ' + name}
-            disabled={max !== undefined && value >= max}
+            disabled={disabled || (max !== undefined && value >= max)}
             onClick={(e) => move(1, e.shiftKey)}
           >
             <ChevronUp aria-hidden="true" />
@@ -137,7 +147,7 @@ export function NumberField({
           <button
             type="button"
             aria-label={'Diminuir ' + name}
-            disabled={min !== undefined && value <= min}
+            disabled={disabled || (min !== undefined && value <= min)}
             onClick={(e) => move(-1, e.shiftKey)}
           >
             <ChevronDown aria-hidden="true" />
@@ -147,6 +157,16 @@ export function NumberField({
       {error && (
         <small id={id + '-error'} className="number-error">
           {error}
+        </small>
+      )}
+      {hint && !error && (
+        <small
+          id={id + '-hint'}
+          className="number-hint"
+          data-tone={hintTone}
+          role={hintTone === 'warn' ? 'status' : undefined}
+        >
+          {hint}
         </small>
       )}
     </div>

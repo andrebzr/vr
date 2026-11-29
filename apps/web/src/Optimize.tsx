@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Project } from '@lap/db';
-import type { optimize } from '../../../packages/core/src/optimizer';
+import type { optimize } from '@lap/core/optimizer';
 export function Optimize({
   project,
   apply,

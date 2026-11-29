@@ -6,7 +6,16 @@ self.onmessage = ({ data }: { data: { project: Project; index: number } }) => {
     point = listeners(p.venue)[index];
   self.postMessage(
     p.model.bands.map(
-      (b) => predict(p.model, p.array, p.venue, b.freqHz, [point])[0],
+      (b) =>
+        predict(
+          p.model,
+          p.array,
+          p.venue,
+          b.freqHz,
+          [point],
+          8,
+          p.calculation,
+        )[0],
     ),
   );
 };

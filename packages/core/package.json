@@ -5,7 +5,9 @@
   "exports": {
     ".": "./src/types.ts",
     "./geometry": "./src/geometry.ts",
-    "./acoustics": "./src/acoustics.ts"
+    "./acoustics": "./src/acoustics.ts",
+    "./optimizer": "./src/optimizer.ts",
+    "./validation": "./src/validation.ts"
   },
   "dependencies": {
     "zod": "^3.25.0"

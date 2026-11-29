@@ -57,6 +57,14 @@ export const speakerModelSchema = z.object({
   onAxisResponse: z.array(z.object({freqHz: positive, levelDb: number, phaseRad: number})).nonempty()
     .refine(rows => rows.every((p,i) => i === 0 || p.freqHz > rows[i-1].freqHz), 'Frequências fora de ordem.').optional(),
   warnings: z.array(z.string()).optional(),
+  /** Maximum input voltage per 1/24-octave band (dBV re 1 V), e.g. IEC 60268-1 program signal. */
+  maxInputVoltageDbV: z.array(z.object({ freqHz: positive, dBV: number })).nonempty()
+    .refine(rows => rows.every((p, i) => i === 0 || p.freqHz > rows[i - 1].freqHz), 'Frequências fora de ordem.').optional(),
+  maxInputVoltageSumDbV: number.optional(),
+  maxSplType: z.string().optional(),
+  inputSignal: z.string().optional(),
+  gllFile: z.string().optional(),
+  sensitivityOffsetFromV1Db: number.optional(),
   bands: z.array(bandDataSchema).nonempty(),
 });
 export const audienceSegmentSchema = z
@@ -84,6 +92,8 @@ export const arrayConfigSchema = z
     positionX: number,
     bumperTiltDeg: number,
     splayDeg: z.array(splay),
+    /** 'flown' (default): hung from the bumper. 'ground': first box on the floor, others stacked up. */
+    mounting: z.enum(['flown', 'ground']).optional(),
   })
   .refine(
     (a) => a.splayDeg.length === a.boxCount - 1,
@@ -93,6 +103,14 @@ export const layoutSchema = z.discriminatedUnion('mode', [
   z.object({ mode: z.literal('single') }),
   z.object({ mode: z.literal('lr'), spacingM: positive }),
 ]);
+export const calculationSchema = z.object({
+  /** maxSpl: per-band max input voltage; voltage: fixed V on every band; relative: 0 dB = rated sensitivity. */
+  excitation: z.enum(['maxSpl', 'voltage', 'relative']).default('voltage'),
+  voltageV: positive.default(2.83),
+  /** ease: one point source per box at the GLL acoustic position; realistic: sub-sources along the face. */
+  sourceMode: z.enum(['ease', 'realistic']).default('realistic'),
+});
+export type CalculationOptions = z.infer<typeof calculationSchema>;
 export type SpeakerModel = z.infer<typeof speakerModelSchema>;
 export type BandData = z.infer<typeof bandDataSchema>;
 export type PolarPoint = z.infer<typeof point>;

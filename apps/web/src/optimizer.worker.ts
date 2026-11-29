@@ -1,4 +1,4 @@
-import { optimize } from '../../../packages/core/src/optimizer';
+import { optimize } from '@lap/core/optimizer';
 import type { Project } from '@lap/db';
 self.onmessage = ({
   data,
@@ -23,6 +23,7 @@ self.onmessage = ({
         slope,
         jShape,
         (progress) => self.postMessage({ progress }),
+        p.calculation,
       ),
     });
   } catch (e) {

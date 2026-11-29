@@ -41,11 +41,11 @@ describe('VR210FULL da biblioteca', () => {
   afterAll(async () => {
     await db.delete();
   });
-  test('carrega o modelo v3 e os 241 pontos no eixo', () => {
+  test('carrega o modelo v4 e os 241 pontos no eixo (VR210FULL_v2.gll)', () => {
     expect(model).toMatchObject(fixture);
     const csv = readFileSync(
       new URL(
-        '../fixtures/VR210FULL/source/vr210-onaxis-241pt.csv',
+        '../fixtures/VR210FULL/source/vr210-onaxis-241pt-v2.csv',
         import.meta.url,
       ),
       'utf8',
@@ -117,8 +117,9 @@ describe('VR210FULL da biblioteca', () => {
       ],
       false,
     );
-    expect(Math.abs(levels[0] - 93.57)).toBeLessThanOrEqual(0.05);
-    expect(Math.abs(levels[1] - 73.57)).toBeLessThanOrEqual(0.05);
+    // v4: 101.35 dB @ 1 kHz, 2.83 V, 1 m (EASE GLL Viewer, VR210FULL_v2.gll).
+    expect(Math.abs(levels[0] - 101.35)).toBeLessThanOrEqual(0.05);
+    expect(Math.abs(levels[1] - 81.35)).toBeLessThanOrEqual(0.05);
   });
   test('calcula a banda de 8 kHz usando uma fonte por caixa', () => {
     const spl = predict(model, array, venue, 8000);
@@ -164,3 +165,23 @@ test.each([fixture.id, 'c9970222-45ab-47f0-97e7-70c88fba690d'])(
     }
   },
 );
+
+test('atualiza a VR210FULL v3 de um banco versão 3 para a v4 sem duplicar', async () => {
+  const name = 'vr210-upgrade-v3-v4';
+  const legacy = new Dexie(name);
+  legacy.version(1).stores({ speakerModels: 'id,manufacturer,model', projects: 'id,name' });
+  legacy.version(2).stores({ modelDrafts: 'id' });
+  legacy.version(3).stores({});
+  const db = new Library(name);
+  try {
+    await legacy.table('speakerModels').add({ ...fixture, version: 3, sensitivityDb: 94 });
+    legacy.close();
+    const models = await db.speakerModels.where('model').equals('VR210FULL').toArray();
+    expect(models).toHaveLength(1);
+    expect(models[0].version).toBe(4);
+    expect(models[0].maxInputVoltageDbV).toHaveLength(241);
+  } finally {
+    legacy.close();
+    await db.delete();
+  }
+});

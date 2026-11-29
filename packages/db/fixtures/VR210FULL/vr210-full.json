@@ -2,8 +2,8 @@
  "id": "vraudio-vr210full",
  "manufacturer": "VR AUDIO",
  "model": "VR210FULL",
- "version": 3,
- "notes": "Fonte: VR210FULL.gll (EASE_GLL formato 6), dados lidos do próprio arquivo via gll-tools em 29/11/2026. Uma fonte acústica por caixa. Diretividade original: 1°, 4 meridianos, simetria de quadrante, 241 pontos (1/24 oitava). Aqui: 26 frequências, passo de 5°, ponto da grade mais próximo da frequência nominal. Planos: vertical = meridiano 90° do GLL (estreito), horizontal = meridiano 0° (largo).",
+ "version": 4,
+ "notes": "Fonte: VR210FULL.gll (EASE_GLL formato 6), dados lidos do próprio arquivo via gll-tools em 29/11/2026. Uma fonte acústica por caixa. Diretividade original: 1°, 4 meridianos, simetria de quadrante, 241 pontos (1/24 oitava). Aqui: 26 frequências, passo de 5°, ponto da grade mais próximo da frequência nominal. Planos: vertical = meridiano 90° do GLL (estreito), horizontal = meridiano 0° (largo). v4 (29/11/2026): sensibilidade, tensão máxima de entrada e SPL máximo do VR210FULL_v2.gll lidos do EASE GLL Viewer oficial.",
  "heightM": 0.3114,
  "widthM": 0.6,
  "depthM": 0.422,
@@ -54,10 +54,10 @@
  },
  "acousticCenterOffsetM": 0.0,
  "acousticCenterDownM": 0.158,
- "sensitivityDb": 94.0,
- "sensitivityRef": "2.83V@1m",
+ "sensitivityDb": 101.8,
+ "sensitivityRef": "2.83V@1m (EASE GLL Viewer, VR210FULL_v2.gll, faixa plana 800 Hz-16 kHz)",
  "nominalImpedanceOhm": 8,
- "maxSplDb": null,
+ "maxSplDb": 133.6,
  "nominalCoverageDeg": {
   "vertical": 10,
   "horizontal": 150
@@ -74,7 +74,7 @@
   "pressureKPa": 101.325,
   "onAxisDelayS": 0.01161
  },
- "onAxisResponseFile": "source/vr210-onaxis-241pt.csv",
+ "onAxisResponseFile": "source/vr210-onaxis-241pt-v2.csv",
  "bands": [
   {
    "freqHz": 63,
@@ -15470,11 +15470,983 @@
   }
  ],
  "warnings": [
-  "SPL máximo e potência não constam no GLL: informar pela ficha técnica.",
   "Carga máxima do Main Frame e inclinações possíveis não constam no GLL: confirmar com o projeto mecânico.",
   "Polares com passo de 5° em 26 frequências (o GLL tem 1° e 241 frequências). Suficiente para a v1; importar a resolução completa quando houver leitor de GLL.",
   "Convenção de planos (meridiano 90° = vertical) deduzida da abertura nominal 10°x150°; confirmar no GLL Viewer da AFMG.",
   "Peso: GLL 35 kg; cadastro manual dizia 38 kg.",
-  "Largura: GLL 0,600 m; cadastro manual dizia 0,76 m."
- ]
+  "Largura: GLL 0,600 m; cadastro manual dizia 0,76 m.",
+  "Sensibilidade da v2 = v1 + 7,78 dB (constante, desvio 0,11 dB entre 150 Hz e 16 kHz). Diretividade idêntica à v1 (conferida a 8 kHz, diferença < 0,4 dB).",
+  "O GLL modela 1 fonte pontual por caixa: acima de ~1 kHz o EASE mostra lóbulos de grade no array."
+ ],
+ "sensitivityOffsetFromV1Db": 7.78,
+ "maxSplType": "rms_1min_broadband_sum_1_24oct_IEC60268-1",
+ "maxInputVoltageDbV": [
+  {
+   "freqHz": 22.4,
+   "dBV": 8.2
+  },
+  {
+   "freqHz": 23.0,
+   "dBV": 8.6
+  },
+  {
+   "freqHz": 23.6,
+   "dBV": 8.9
+  },
+  {
+   "freqHz": 24.0,
+   "dBV": 9.2
+  },
+  {
+   "freqHz": 25.0,
+   "dBV": 9.6
+  },
+  {
+   "freqHz": 25.8,
+   "dBV": 10.0
+  },
+  {
+   "freqHz": 26.5,
+   "dBV": 10.3
+  },
+  {
+   "freqHz": 27.2,
+   "dBV": 10.7
+  },
+  {
+   "freqHz": 28.0,
+   "dBV": 11.0
+  },
+  {
+   "freqHz": 29.0,
+   "dBV": 11.4
+  },
+  {
+   "freqHz": 30.0,
+   "dBV": 11.8
+  },
+  {
+   "freqHz": 30.7,
+   "dBV": 12.1
+  },
+  {
+   "freqHz": 31.5,
+   "dBV": 12.4
+  },
+  {
+   "freqHz": 32.5,
+   "dBV": 12.7
+  },
+  {
+   "freqHz": 33.5,
+   "dBV": 13.0
+  },
+  {
+   "freqHz": 34.5,
+   "dBV": 13.4
+  },
+  {
+   "freqHz": 35.5,
+   "dBV": 13.6
+  },
+  {
+   "freqHz": 36.5,
+   "dBV": 13.9
+  },
+  {
+   "freqHz": 37.5,
+   "dBV": 14.2
+  },
+  {
+   "freqHz": 38.7,
+   "dBV": 14.4
+  },
+  {
+   "freqHz": 40.0,
+   "dBV": 14.7
+  },
+  {
+   "freqHz": 41.2,
+   "dBV": 14.9
+  },
+  {
+   "freqHz": 42.5,
+   "dBV": 15.1
+  },
+  {
+   "freqHz": 43.7,
+   "dBV": 15.4
+  },
+  {
+   "freqHz": 45.0,
+   "dBV": 15.6
+  },
+  {
+   "freqHz": 46.2,
+   "dBV": 15.8
+  },
+  {
+   "freqHz": 47.5,
+   "dBV": 16.0
+  },
+  {
+   "freqHz": 48.7,
+   "dBV": 16.2
+  },
+  {
+   "freqHz": 50.0,
+   "dBV": 16.4
+  },
+  {
+   "freqHz": 51.5,
+   "dBV": 16.6
+  },
+  {
+   "freqHz": 53.0,
+   "dBV": 16.8
+  },
+  {
+   "freqHz": 54.5,
+   "dBV": 16.9
+  },
+  {
+   "freqHz": 56.0,
+   "dBV": 17.1
+  },
+  {
+   "freqHz": 58.0,
+   "dBV": 17.2
+  },
+  {
+   "freqHz": 60.0,
+   "dBV": 17.4
+  },
+  {
+   "freqHz": 61.5,
+   "dBV": 17.5
+  },
+  {
+   "freqHz": 63.0,
+   "dBV": 17.6
+  },
+  {
+   "freqHz": 65.0,
+   "dBV": 17.8
+  },
+  {
+   "freqHz": 67.0,
+   "dBV": 17.9
+  },
+  {
+   "freqHz": 69.0,
+   "dBV": 18.0
+  },
+  {
+   "freqHz": 71.0,
+   "dBV": 18.1
+  },
+  {
+   "freqHz": 73.0,
+   "dBV": 18.2
+  },
+  {
+   "freqHz": 75.0,
+   "dBV": 18.4
+  },
+  {
+   "freqHz": 77.5,
+   "dBV": 18.5
+  },
+  {
+   "freqHz": 80.0,
+   "dBV": 18.6
+  },
+  {
+   "freqHz": 82.5,
+   "dBV": 18.6
+  },
+  {
+   "freqHz": 85.0,
+   "dBV": 18.7
+  },
+  {
+   "freqHz": 87.5,
+   "dBV": 18.8
+  },
+  {
+   "freqHz": 90.0,
+   "dBV": 18.8
+  },
+  {
+   "freqHz": 92.5,
+   "dBV": 18.9
+  },
+  {
+   "freqHz": 95.0,
+   "dBV": 19.0
+  },
+  {
+   "freqHz": 97.5,
+   "dBV": 19.0
+  },
+  {
+   "freqHz": 100.0,
+   "dBV": 19.1
+  },
+  {
+   "freqHz": 103.0,
+   "dBV": 19.1
+  },
+  {
+   "freqHz": 106.0,
+   "dBV": 19.2
+  },
+  {
+   "freqHz": 109.0,
+   "dBV": 19.2
+  },
+  {
+   "freqHz": 112.0,
+   "dBV": 19.3
+  },
+  {
+   "freqHz": 115.0,
+   "dBV": 19.3
+  },
+  {
+   "freqHz": 118.0,
+   "dBV": 19.4
+  },
+  {
+   "freqHz": 122.0,
+   "dBV": 19.4
+  },
+  {
+   "freqHz": 125.0,
+   "dBV": 19.5
+  },
+  {
+   "freqHz": 128.0,
+   "dBV": 19.5
+  },
+  {
+   "freqHz": 132.0,
+   "dBV": 19.6
+  },
+  {
+   "freqHz": 136.0,
+   "dBV": 19.6
+  },
+  {
+   "freqHz": 140.0,
+   "dBV": 19.7
+  },
+  {
+   "freqHz": 145.0,
+   "dBV": 19.7
+  },
+  {
+   "freqHz": 150.0,
+   "dBV": 19.7
+  },
+  {
+   "freqHz": 155.0,
+   "dBV": 19.8
+  },
+  {
+   "freqHz": 160.0,
+   "dBV": 19.8
+  },
+  {
+   "freqHz": 165.0,
+   "dBV": 19.8
+  },
+  {
+   "freqHz": 170.0,
+   "dBV": 19.8
+  },
+  {
+   "freqHz": 175.0,
+   "dBV": 19.8
+  },
+  {
+   "freqHz": 180.0,
+   "dBV": 19.9
+  },
+  {
+   "freqHz": 185.0,
+   "dBV": 19.9
+  },
+  {
+   "freqHz": 190.0,
+   "dBV": 19.9
+  },
+  {
+   "freqHz": 195.0,
+   "dBV": 19.9
+  },
+  {
+   "freqHz": 200.0,
+   "dBV": 19.9
+  },
+  {
+   "freqHz": 206.0,
+   "dBV": 19.9
+  },
+  {
+   "freqHz": 212.0,
+   "dBV": 19.9
+  },
+  {
+   "freqHz": 218.0,
+   "dBV": 19.9
+  },
+  {
+   "freqHz": 224.0,
+   "dBV": 20.0
+  },
+  {
+   "freqHz": 230.0,
+   "dBV": 20.0
+  },
+  {
+   "freqHz": 236.0,
+   "dBV": 20.0
+  },
+  {
+   "freqHz": 240.0,
+   "dBV": 20.0
+  },
+  {
+   "freqHz": 250.0,
+   "dBV": 20.0
+  },
+  {
+   "freqHz": 258.0,
+   "dBV": 20.0
+  },
+  {
+   "freqHz": 265.0,
+   "dBV": 20.0
+  },
+  {
+   "freqHz": 272.0,
+   "dBV": 20.0
+  },
+  {
+   "freqHz": 280.0,
+   "dBV": 20.0
+  },
+  {
+   "freqHz": 290.0,
+   "dBV": 20.0
+  },
+  {
+   "freqHz": 300.0,
+   "dBV": 20.0
+  },
+  {
+   "freqHz": 307.0,
+   "dBV": 20.0
+  },
+  {
+   "freqHz": 315.0,
+   "dBV": 20.0
+  },
+  {
+   "freqHz": 325.0,
+   "dBV": 20.0
+  },
+  {
+   "freqHz": 335.0,
+   "dBV": 20.0
+  },
+  {
+   "freqHz": 345.0,
+   "dBV": 20.0
+  },
+  {
+   "freqHz": 355.0,
+   "dBV": 20.0
+  },
+  {
+   "freqHz": 365.0,
+   "dBV": 20.0
+  },
+  {
+   "freqHz": 375.0,
+   "dBV": 20.0
+  },
+  {
+   "freqHz": 387.0,
+   "dBV": 20.0
+  },
+  {
+   "freqHz": 400.0,
+   "dBV": 20.0
+  },
+  {
+   "freqHz": 412.0,
+   "dBV": 20.0
+  },
+  {
+   "freqHz": 425.0,
+   "dBV": 20.0
+  },
+  {
+   "freqHz": 437.0,
+   "dBV": 20.0
+  },
+  {
+   "freqHz": 450.0,
+   "dBV": 20.0
+  },
+  {
+   "freqHz": 462.0,
+   "dBV": 20.0
+  },
+  {
+   "freqHz": 475.0,
+   "dBV": 20.0
+  },
+  {
+   "freqHz": 487.0,
+   "dBV": 20.0
+  },
+  {
+   "freqHz": 500.0,
+   "dBV": 20.0
+  },
+  {
+   "freqHz": 515.0,
+   "dBV": 20.0
+  },
+  {
+   "freqHz": 530.0,
+   "dBV": 20.0
+  },
+  {
+   "freqHz": 545.0,
+   "dBV": 20.0
+  },
+  {
+   "freqHz": 560.0,
+   "dBV": 20.0
+  },
+  {
+   "freqHz": 580.0,
+   "dBV": 20.0
+  },
+  {
+   "freqHz": 600.0,
+   "dBV": 20.0
+  },
+  {
+   "freqHz": 615.0,
+   "dBV": 20.0
+  },
+  {
+   "freqHz": 630.0,
+   "dBV": 20.0
+  },
+  {
+   "freqHz": 650.0,
+   "dBV": 20.0
+  },
+  {
+   "freqHz": 670.0,
+   "dBV": 20.0
+  },
+  {
+   "freqHz": 690.0,
+   "dBV": 20.0
+  },
+  {
+   "freqHz": 710.0,
+   "dBV": 20.0
+  },
+  {
+   "freqHz": 730.0,
+   "dBV": 20.0
+  },
+  {
+   "freqHz": 750.0,
+   "dBV": 20.0
+  },
+  {
+   "freqHz": 775.0,
+   "dBV": 20.0
+  },
+  {
+   "freqHz": 800.0,
+   "dBV": 20.0
+  },
+  {
+   "freqHz": 825.0,
+   "dBV": 20.0
+  },
+  {
+   "freqHz": 850.0,
+   "dBV": 20.0
+  },
+  {
+   "freqHz": 875.0,
+   "dBV": 20.0
+  },
+  {
+   "freqHz": 900.0,
+   "dBV": 20.0
+  },
+  {
+   "freqHz": 925.0,
+   "dBV": 20.0
+  },
+  {
+   "freqHz": 950.0,
+   "dBV": 19.9
+  },
+  {
+   "freqHz": 975.0,
+   "dBV": 19.9
+  },
+  {
+   "freqHz": 1000.0,
+   "dBV": 19.9
+  },
+  {
+   "freqHz": 1030.0,
+   "dBV": 19.9
+  },
+  {
+   "freqHz": 1060.0,
+   "dBV": 19.9
+  },
+  {
+   "freqHz": 1090.0,
+   "dBV": 19.8
+  },
+  {
+   "freqHz": 1120.0,
+   "dBV": 19.8
+  },
+  {
+   "freqHz": 1150.0,
+   "dBV": 19.8
+  },
+  {
+   "freqHz": 1180.0,
+   "dBV": 19.8
+  },
+  {
+   "freqHz": 1220.0,
+   "dBV": 19.8
+  },
+  {
+   "freqHz": 1250.0,
+   "dBV": 19.7
+  },
+  {
+   "freqHz": 1280.0,
+   "dBV": 19.7
+  },
+  {
+   "freqHz": 1320.0,
+   "dBV": 19.7
+  },
+  {
+   "freqHz": 1360.0,
+   "dBV": 19.6
+  },
+  {
+   "freqHz": 1400.0,
+   "dBV": 19.6
+  },
+  {
+   "freqHz": 1450.0,
+   "dBV": 19.5
+  },
+  {
+   "freqHz": 1500.0,
+   "dBV": 19.5
+  },
+  {
+   "freqHz": 1550.0,
+   "dBV": 19.5
+  },
+  {
+   "freqHz": 1600.0,
+   "dBV": 19.4
+  },
+  {
+   "freqHz": 1650.0,
+   "dBV": 19.4
+  },
+  {
+   "freqHz": 1700.0,
+   "dBV": 19.3
+  },
+  {
+   "freqHz": 1750.0,
+   "dBV": 19.3
+  },
+  {
+   "freqHz": 1800.0,
+   "dBV": 19.2
+  },
+  {
+   "freqHz": 1850.0,
+   "dBV": 19.2
+  },
+  {
+   "freqHz": 1900.0,
+   "dBV": 19.1
+  },
+  {
+   "freqHz": 1950.0,
+   "dBV": 19.1
+  },
+  {
+   "freqHz": 2000.0,
+   "dBV": 19.0
+  },
+  {
+   "freqHz": 2060.0,
+   "dBV": 19.0
+  },
+  {
+   "freqHz": 2120.0,
+   "dBV": 18.9
+  },
+  {
+   "freqHz": 2180.0,
+   "dBV": 18.8
+  },
+  {
+   "freqHz": 2240.0,
+   "dBV": 18.8
+  },
+  {
+   "freqHz": 2300.0,
+   "dBV": 18.7
+  },
+  {
+   "freqHz": 2360.0,
+   "dBV": 18.6
+  },
+  {
+   "freqHz": 2400.0,
+   "dBV": 18.5
+  },
+  {
+   "freqHz": 2500.0,
+   "dBV": 18.4
+  },
+  {
+   "freqHz": 2580.0,
+   "dBV": 18.4
+  },
+  {
+   "freqHz": 2650.0,
+   "dBV": 18.3
+  },
+  {
+   "freqHz": 2720.0,
+   "dBV": 18.2
+  },
+  {
+   "freqHz": 2800.0,
+   "dBV": 18.0
+  },
+  {
+   "freqHz": 2900.0,
+   "dBV": 17.9
+  },
+  {
+   "freqHz": 3000.0,
+   "dBV": 17.8
+  },
+  {
+   "freqHz": 3070.0,
+   "dBV": 17.7
+  },
+  {
+   "freqHz": 3150.0,
+   "dBV": 17.6
+  },
+  {
+   "freqHz": 3250.0,
+   "dBV": 17.4
+  },
+  {
+   "freqHz": 3350.0,
+   "dBV": 17.3
+  },
+  {
+   "freqHz": 3450.0,
+   "dBV": 17.2
+  },
+  {
+   "freqHz": 3550.0,
+   "dBV": 17.0
+  },
+  {
+   "freqHz": 3650.0,
+   "dBV": 16.9
+  },
+  {
+   "freqHz": 3750.0,
+   "dBV": 16.7
+  },
+  {
+   "freqHz": 3870.0,
+   "dBV": 16.6
+  },
+  {
+   "freqHz": 4000.0,
+   "dBV": 16.4
+  },
+  {
+   "freqHz": 4120.0,
+   "dBV": 16.2
+  },
+  {
+   "freqHz": 4250.0,
+   "dBV": 16.1
+  },
+  {
+   "freqHz": 4370.0,
+   "dBV": 15.9
+  },
+  {
+   "freqHz": 4500.0,
+   "dBV": 15.7
+  },
+  {
+   "freqHz": 4620.0,
+   "dBV": 15.6
+  },
+  {
+   "freqHz": 4750.0,
+   "dBV": 15.4
+  },
+  {
+   "freqHz": 4870.0,
+   "dBV": 15.2
+  },
+  {
+   "freqHz": 5000.0,
+   "dBV": 15.0
+  },
+  {
+   "freqHz": 5150.0,
+   "dBV": 14.8
+  },
+  {
+   "freqHz": 5300.0,
+   "dBV": 14.6
+  },
+  {
+   "freqHz": 5450.0,
+   "dBV": 14.4
+  },
+  {
+   "freqHz": 5600.0,
+   "dBV": 14.2
+  },
+  {
+   "freqHz": 5800.0,
+   "dBV": 13.9
+  },
+  {
+   "freqHz": 6000.0,
+   "dBV": 13.7
+  },
+  {
+   "freqHz": 6150.0,
+   "dBV": 13.4
+  },
+  {
+   "freqHz": 6300.0,
+   "dBV": 13.2
+  },
+  {
+   "freqHz": 6500.0,
+   "dBV": 12.9
+  },
+  {
+   "freqHz": 6700.0,
+   "dBV": 12.6
+  },
+  {
+   "freqHz": 6900.0,
+   "dBV": 12.3
+  },
+  {
+   "freqHz": 7100.0,
+   "dBV": 12.0
+  },
+  {
+   "freqHz": 7300.0,
+   "dBV": 11.7
+  },
+  {
+   "freqHz": 7500.0,
+   "dBV": 11.4
+  },
+  {
+   "freqHz": 7750.0,
+   "dBV": 11.1
+  },
+  {
+   "freqHz": 8000.0,
+   "dBV": 10.8
+  },
+  {
+   "freqHz": 8250.0,
+   "dBV": 10.5
+  },
+  {
+   "freqHz": 8500.0,
+   "dBV": 10.2
+  },
+  {
+   "freqHz": 8750.0,
+   "dBV": 9.8
+  },
+  {
+   "freqHz": 9000.0,
+   "dBV": 9.5
+  },
+  {
+   "freqHz": 9250.0,
+   "dBV": 9.2
+  },
+  {
+   "freqHz": 9500.0,
+   "dBV": 8.9
+  },
+  {
+   "freqHz": 9750.0,
+   "dBV": 8.6
+  },
+  {
+   "freqHz": 10000.0,
+   "dBV": 8.3
+  },
+  {
+   "freqHz": 10300.0,
+   "dBV": 8.0
+  },
+  {
+   "freqHz": 10600.0,
+   "dBV": 7.6
+  },
+  {
+   "freqHz": 10900.0,
+   "dBV": 7.3
+  },
+  {
+   "freqHz": 11200.0,
+   "dBV": 6.9
+  },
+  {
+   "freqHz": 11500.0,
+   "dBV": 6.6
+  },
+  {
+   "freqHz": 11800.0,
+   "dBV": 6.2
+  },
+  {
+   "freqHz": 12200.0,
+   "dBV": 5.8
+  },
+  {
+   "freqHz": 12500.0,
+   "dBV": 5.4
+  },
+  {
+   "freqHz": 12800.0,
+   "dBV": 5.0
+  },
+  {
+   "freqHz": 13200.0,
+   "dBV": 4.6
+  },
+  {
+   "freqHz": 13600.0,
+   "dBV": 4.2
+  },
+  {
+   "freqHz": 14000.0,
+   "dBV": 3.7
+  },
+  {
+   "freqHz": 14500.0,
+   "dBV": 3.3
+  },
+  {
+   "freqHz": 15000.0,
+   "dBV": 2.9
+  },
+  {
+   "freqHz": 15500.0,
+   "dBV": 2.4
+  },
+  {
+   "freqHz": 16000.0,
+   "dBV": 2.0
+  },
+  {
+   "freqHz": 16500.0,
+   "dBV": 1.6
+  },
+  {
+   "freqHz": 17000.0,
+   "dBV": 1.2
+  },
+  {
+   "freqHz": 17500.0,
+   "dBV": 0.8
+  },
+  {
+   "freqHz": 18000.0,
+   "dBV": 0.4
+  },
+  {
+   "freqHz": 18500.0,
+   "dBV": 0.0
+  },
+  {
+   "freqHz": 19000.0,
+   "dBV": -0.3
+  },
+  {
+   "freqHz": 19500.0,
+   "dBV": -0.7
+  },
+  {
+   "freqHz": 20000.0,
+   "dBV": -1.1
+  },
+  {
+   "freqHz": 20600.0,
+   "dBV": -1.5
+  },
+  {
+   "freqHz": 21200.0,
+   "dBV": -1.9
+  },
+  {
+   "freqHz": 21800.0,
+   "dBV": -2.2
+  },
+  {
+   "freqHz": 22400.0,
+   "dBV": -2.6
+  }
+ ],
+ "maxInputVoltageSumDbV": 41.6,
+ "inputSignal": "IEC 60268-1 (Program)",
+ "gllFile": "VR210FULL_v2.gll"
 }

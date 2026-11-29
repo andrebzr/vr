@@ -9,6 +9,7 @@ import {
   Map,
   CircleHelp,
   Settings,
+  ShieldCheck,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -19,6 +20,7 @@ const destinations = [
   ['maps', 'Mapas', Map],
   ['results', 'Resultados', ChartNoAxesColumnIncreasing],
   ['report', 'Relatório', FileText],
+  ['validation', 'Validação', ShieldCheck],
 ] as const;
 export type Page = (typeof destinations)[number][0];
 
