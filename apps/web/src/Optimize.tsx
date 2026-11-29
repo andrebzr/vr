@@ -69,7 +69,7 @@ export function Optimize({
         <summary>Avançado</summary>
         <label>
           <input type="checkbox" checked={coherent} onChange={(e) => setCoherent(e.target.checked)} /> Ângulos coerentes
-          (curva em J, salto máximo de 3°, mira dentro da plateia)
+          (curva em J, salto máximo de 3°, mira dentro da plateia; caixa de cima até 3° acima do fim)
         </label>
         <label>
           <input type="checkbox" checked={optimizeTilt} onChange={(e) => setOptimizeTilt(e.target.checked)} /> Otimizar

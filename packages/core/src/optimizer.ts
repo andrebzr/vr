@@ -61,15 +61,25 @@ function audienceEnds(venue: Venue) {
 const angleTo = (from: Point, to: Point) => (Math.atan2(from.y - to.y, to.x - from.x) * 180) / Math.PI;
 
 /**
+ * The top box may aim this much above the end of the audience: in the near field the coupled
+ * top section beams toward the mean of its aims, not the first box's axis (user decision,
+ * 29/11/2026, after the physics review). Every other box must aim inside the audience.
+ */
+export const TOP_BOX_ABOVE_END_DEG = 3;
+
+/**
  * Degrees by which any box aims above the end or below the start of the audience.
- * `skipFirst`: the first box's aim is fixed by a bumper tilt that cannot be optimized.
+ * The top box (box 0 when flown, the last box of a ground stack) gets TOP_BOX_ABOVE_END_DEG.
+ * `skipFirst`: box 0's aim is fixed by a bumper tilt that cannot be optimized.
  */
 export function aimViolation(model: SpeakerModel, config: ArrayConfig, venue: Venue, skipFirst = false) {
   const { start, end } = audienceEnds(venue);
+  const boxes = geometry(model, config).boxes;
+  const top = config.mounting === 'ground' ? boxes.length - 1 : 0;
   let total = 0;
-  geometry(model, config).boxes.forEach((b, i) => {
+  boxes.forEach((b, i) => {
     if (skipFirst && i === 0) return;
-    const high = angleTo(b.center, end),
+    const high = angleTo(b.center, end) - (i === top ? TOP_BOX_ABOVE_END_DEG : 0),
       low = angleTo(b.center, start);
     if (b.angle < high) total += high - b.angle;
     if (b.angle > low) total += b.angle - low;

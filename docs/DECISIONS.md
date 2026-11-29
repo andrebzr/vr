@@ -77,3 +77,4 @@ A interface web e o desktop compartilham os componentes de React e os tokens de 
   - **Zonas.** Usam o segmento de plateia mais próximo.
   - **Bumper.** Aparece um aviso quando o bumper sobe.
   - **Ponto em aberto.** A regra "nenhuma caixa acima do fim" foi pedida pelo usuário e é a principal causa da perda de uniformidade (J e salto ≤ 3° custam só 0,15 dB). Em campo próximo, a seção de cima mira na média das suas miras, e o revisor sugere tolerar a caixa de cima até 2° a 3° acima do fim. A regra não foi alterada.
+- **Tolerância da caixa de cima (decisão do usuário, 29/11/2026).** A caixa de cima pode mirar até 3° acima do fim da plateia (`TOP_BOX_ABOVE_END_DEG`), como sugeriu a revisão física. Todas as outras caixas continuam obrigadas a mirar dentro da plateia.

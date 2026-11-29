@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { aimViolation, coverageZones, metrics, optimize } from '../src/optimizer';
+import { aimViolation, coverageZones, metrics, optimize, TOP_BOX_ABOVE_END_DEG } from '../src/optimizer';
 import { generic } from './fixtures/generic';
 import { geometry, mountingError } from '../src/geometry';
 import type { ArrayConfig, SpeakerModel, Venue } from '../src/types';
@@ -123,7 +123,9 @@ describe('regras e opções do otimizador', { timeout: 60_000 }, () => {
     const toEnd = (Math.atan2(center.y - 1.2, 30 - center.x) * 180) / Math.PI;
     const toStart = (Math.atan2(center.y - 1.2, 5 - center.x) * 180) / Math.PI;
     // Aim is set by the tilt; the acoustic centre moves slightly with it, hence the tolerance.
-    expect(aimViolation(generic, { ...base, bumperTiltDeg: toEnd - 5 }, venue)).toBeCloseTo(5, 0);
+    // The top box may aim up to 3° above the end: 5° above → 2° of violation, 2° above → none.
+    expect(aimViolation(generic, { ...base, bumperTiltDeg: toEnd - 5 }, venue)).toBeCloseTo(5 - TOP_BOX_ABOVE_END_DEG, 0);
+    expect(aimViolation(generic, { ...base, bumperTiltDeg: toEnd - 2 }, venue)).toBe(0);
     expect(aimViolation(generic, { ...base, bumperTiltDeg: toStart + 5 }, venue)).toBeCloseTo(5, 0);
     expect(aimViolation(generic, { ...base, bumperTiltDeg: (toEnd + toStart) / 2 }, venue)).toBe(0);
   });
