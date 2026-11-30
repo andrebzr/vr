@@ -1,4 +1,5 @@
 // Copia logo, prints e fontes do repositório para public/ (gerado, fora do git).
+import process from 'node:process';
 import { cpSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -22,4 +23,4 @@ for (const [pkg, file] of [
   ['@fontsource-variable/jetbrains-mono', 'jetbrains-mono-latin-wght-normal.woff2'],
 ])
   cpSync(join(dirname(require.resolve(pkg + '/package.json')), 'files', file), join(out, 'fonts', file));
-console.log('assets ok →', out);
+process.stdout.write('assets ok → ' + out + '\n');
