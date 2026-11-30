@@ -1,4 +1,5 @@
 import { useEffect, useRef, type MouseEvent } from 'react';
+import type { SideField } from './worker';
 import type { Project } from '@lap/db';
 import { geometry, transverseCenters, listeners } from '@lap/core/geometry';
 
@@ -6,12 +7,18 @@ export function Scene({
   project,
   perspective,
   levels,
+  field,
+  upper,
+  range = 30,
   selected = null,
   onSelect,
 }: {
   project: Project;
   perspective: boolean;
   levels?: Float64Array;
+  field?: SideField;
+  upper?: number;
+  range?: number;
   /** Index of the highlighted box (shared with the splay table). */
   selected?: number | null;
   onSelect?: (index: number | null) => void;
@@ -70,6 +77,7 @@ export function Scene({
         array.positionX + 1,
       );
       const maxY = Math.max(
+        !perspective && field ? field.top : 0,
         hangY,
         topY,
         ...venue.audience.map(
@@ -111,6 +119,21 @@ export function Scene({
       }
       const floorY = xy(0, 0)[1];
       if (!perspective) {
+        if (field && upper !== undefined) {
+          const cellWidth = (field.right - field.left) / field.columns,
+            cellHeight = field.top / field.rows;
+          field.values.forEach((level, i) => {
+            const x = field.left + (i % field.columns) * cellWidth;
+            const y = field.top - Math.floor(i / field.columns) * cellHeight;
+            const hue = 240 * Math.max(0, Math.min(1, (upper - level) / range));
+            ctx.fillStyle = 'hsl(' + hue + ' 85% 48%)';
+            ctx.fillRect(
+              ...xy(x, y),
+              cellWidth * scale + 0.5,
+              cellHeight * scale + 0.5,
+            );
+          });
+        }
         // Floor (y = 0): shaded ground below and a clear reference line.
         ctx.fillStyle = color('--scene-floor');
         ctx.fillRect(0, floorY, width, height - floorY);
@@ -172,10 +195,7 @@ export function Scene({
         points.forEach((p, i) => {
           const level = levels[i];
           if (!Number.isFinite(level)) return;
-          ctx.fillStyle =
-            'hsl(' +
-            Math.max(0, Math.min(230, (105 - level) * 5)) +
-            ',85%,65%)';
+          ctx.fillStyle = color('--text');
           ctx.beginPath();
           ctx.arc(...xy(p.x, p.y), 2.5, 0, Math.PI * 2);
           ctx.fill();
@@ -208,7 +228,13 @@ export function Scene({
                 xy(b.bottom.x, b.bottom.y),
               ];
           if (!perspective) shapes.current.push(corners);
-          ctx.fillStyle = color(b.belowFloor ? '--bad' : isSelected ? '--accent' : '--scene-cabinet');
+          ctx.fillStyle = color(
+            b.belowFloor
+              ? '--bad'
+              : isSelected
+                ? '--accent'
+                : '--scene-cabinet',
+          );
           ctx.beginPath();
           ctx.moveTo(...corners[0]);
           corners.slice(1).forEach((p) => ctx.lineTo(...p));
@@ -295,7 +321,7 @@ export function Scene({
       observer.disconnect();
       window.removeEventListener('beforeprint', draw);
     };
-  }, [project, perspective, levels, selected]);
+  }, [project, perspective, levels, selected, field, upper, range]);
   const pick = (event: MouseEvent<HTMLCanvasElement>) => {
     if (!onSelect || perspective) return;
     const rect = event.currentTarget.getBoundingClientRect();
@@ -307,7 +333,8 @@ export function Scene({
       for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
         const [xi, yi] = poly[i],
           [xj, yj] = poly[j];
-        if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) hit = !hit;
+        if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi)
+          hit = !hit;
       }
       return hit;
     };

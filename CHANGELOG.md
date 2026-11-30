@@ -2,6 +2,8 @@
 
 ## Não lançado
 
+- A vista lateral exibe o campo de SPL calculado no Worker. A barra de status resume os níveis na plateia e a profundidade coberta a −6 dB.
+
 - Mapas reúne os controles de montagem, quantidade, trava do bumper, otimização e edição das zonas de splay nas colunas laterais.
 
 - VR210FULL v6: a diretividade passa a usar a fase total do GLL (com o atraso de cada resposta), e as polares de referência são calculadas a 100 m, como no EASE. Validação: 5/5 casos.

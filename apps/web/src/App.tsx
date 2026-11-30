@@ -25,7 +25,7 @@ import {
 import { AppShell, MetricCard, Panel, type Page } from './components/AppShell';
 import { NumberField as Field } from './components/NumberField';
 import { wrap, releaseProxy } from 'comlink';
-import type { CoverageWorker } from './worker';
+import type { CoverageResult, CoverageWorker } from './worker';
 import { DistancePlot } from './DistancePlot';
 import { useProject } from './projectStore';
 import { useEffect, useState } from 'react';
@@ -90,8 +90,9 @@ function download(name: string, value: unknown) {
 }
 export function App() {
   const { project, setProject, frequency, setFrequency, metric } = useProject();
-  const [perspective, setPerspective] = useState(true);
-  const [levels, setLevels] = useState<Float64Array>(),
+  const [perspective, setPerspective] = useState(false);
+  const [range, setRange] = useState(30);
+  const [prediction, setPrediction] = useState<CoverageResult>(),
     [notice, message] = useState(''),
     [projects, setProjects] = useState<Project[]>([]),
     [models, setModels] = useState<SpeakerModel[]>([]);
@@ -141,7 +142,7 @@ export function App() {
     void refresh().catch((e) => message(String(e)));
   }, []);
   useEffect(() => {
-    setLevels(undefined);
+    setPrediction(undefined);
     setPredictionError('');
     const worker = new Worker(new URL('./worker.ts', import.meta.url), {
       type: 'module',
@@ -152,7 +153,7 @@ export function App() {
       void api
         .coverage(project, frequency)
         .then((levels) => {
-          if (active) setLevels(levels);
+          if (active) setPrediction(levels);
         })
         .catch((e) => {
           if (active) setPredictionError(String(e));
@@ -217,8 +218,8 @@ export function App() {
   const calcLabel = describeCalculation(calculation);
   const missingMaxSpl =
     calculation.excitation === 'maxSpl' && !model.maxInputVoltageDbV;
-  const max = levels?.reduce((a, b) => Math.max(a, b), -Infinity),
-    min = levels?.reduce((a, b) => Math.min(a, b), Infinity);
+  const levels = prediction?.levels;
+  const { max, min, mean, uniformity, depth } = prediction?.summary ?? {};
 
   function navigate(destination: Page) {
     if (destination === page) return;
@@ -703,6 +704,12 @@ export function App() {
                     ? frequency.toLocaleString('pt-BR') + ' Hz'
                     : 'Banda larga'}{' '}
                   · {calcLabel.excitation}
+                  {prediction &&
+                    ' · ' +
+                      (prediction.elapsedMs / 1000).toLocaleString('pt-BR', {
+                        maximumFractionDigits: 2,
+                      }) +
+                      ' s'}
                 </small>
               </div>
             </div>
@@ -710,32 +717,39 @@ export function App() {
               <MetricCard
                 icon={AudioLines}
                 label="SPL médio"
-                value="—"
-                description="Média dos pontos da plateia. Indicador previsto para a etapa de métricas."
+                value={levelLabel(mean)}
+                unit="dB"
+                description="Média aritmética dos níveis em dB nos pontos da plateia."
               />
               <MetricCard
                 icon={TrendingUp}
                 label="SPL máximo"
+                description="Maior nível nos pontos da plateia."
                 value={levelLabel(max)}
                 unit="dB"
               />
               <MetricCard
                 icon={TrendingDown}
                 label="SPL mínimo"
+                description="Menor nível nos pontos da plateia."
                 value={levelLabel(min)}
                 unit="dB"
               />
               <MetricCard
                 icon={Sigma}
                 label="Uniformidade (±dB)"
-                value="—"
-                description="±(SPL máximo − SPL mínimo)/2 dos pontos da plateia na métrica e frequência selecionadas. Indicador previsto para a etapa de métricas."
+                value={
+                  uniformity === undefined ? '—' : '±' + levelLabel(uniformity)
+                }
+                unit="dB"
+                description="±(SPL máximo − SPL mínimo)/2 dos pontos da plateia na métrica e frequência selecionadas."
               />
               <MetricCard
                 icon={Ruler}
                 label="Profundidade coberta"
-                value="—"
-                description="Trecho da plateia dentro de −6 dB do SPL máximo. Indicador previsto para a etapa de métricas. Largura: Em breve."
+                value={levelLabel(depth)}
+                unit="m"
+                description="Soma das profundidades horizontais dos trechos da plateia até 6 dB abaixo do máximo, com interpolação entre ouvintes."
               />
             </dl>
           </footer>
@@ -762,16 +776,58 @@ export function App() {
                   <Ruler size={17} />
                   Vista lateral
                 </button>
+                {!perspective && (
+                  <label className="map-range">
+                    Faixa{' '}
+                    <select
+                      value={range}
+                      onChange={(e) => setRange(Number(e.target.value))}
+                    >
+                      {[15, 30, 45, 60].map((n) => (
+                        <option key={n} value={n}>
+                          {n} dB
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
               </div>
-              <Viewport>
-                <Scene
-                  project={project}
-                  perspective={perspective}
-                  levels={levels}
-                  selected={selectedBox}
-                  onSelect={setSelectedBox}
-                />
-              </Viewport>
+              <div className="map-content">
+                <Viewport>
+                  <Scene
+                    project={project}
+                    perspective={perspective}
+                    field={prediction?.field}
+                    upper={max}
+                    range={range}
+                    levels={levels}
+                    selected={selectedBox}
+                    onSelect={setSelectedBox}
+                  />
+                </Viewport>
+                {!perspective && (
+                  <aside
+                    className="spl-legend"
+                    aria-label="Legenda do mapa de SPL"
+                  >
+                    <strong>SPL (dB)</strong>
+                    {max === undefined ? (
+                      <small>{predictionError || 'Calculando…'}</small>
+                    ) : (
+                      <div className="legend-scale">
+                        <i />
+                        <div>
+                          {[0, 1, 2, 3, 4].map((n) => (
+                            <span key={n}>
+                              {levelLabel(max - (range * n) / 4)}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </aside>
+                )}
+              </div>
             </section>
             <div className="secondary-views">
               <Panel

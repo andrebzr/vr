@@ -82,3 +82,5 @@ A interface web e o desktop compartilham os componentes de React e os tokens de 
 - **Limite da dica de front fill.** Os 45° foram definidos pelo usuário e são uma heurística sem fonte citada. Seria fisicamente melhor basear a dica no ângulo das primeiras filas fora do eixo da caixa da base, ou na falta de nível em HF nessas filas (revisão física).
 
 - **Controles de Mapas (2A).** As duas colunas editam o mesmo array no Zustand e passam pela mesma trava do bumper. Frequência e métrica pertencem à sessão de visualização. O projeto salvo mantém seu formato.
+
+A escala lateral usa o SPL máximo na plateia como teto, com faixa inicial de 30 dB. A profundidade coberta soma as projeções horizontais dos intervalos acima de máximo − 6 dB, interpolando o cruzamento do limiar em dB e excluindo lacunas entre segmentos. O SPL médio é a média aritmética espacial dos níveis em dB.

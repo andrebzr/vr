@@ -1,5 +1,7 @@
 import { expose, transfer } from 'comlink';
 import { predict, predictBands, predictBroadband } from '@lap/core/acoustics';
+import { geometry, listeners, type Point } from '@lap/core/geometry';
+import { summarizeAudience } from './predictionSummary';
 import type { Project } from '@lap/db';
 
 function aWeight(f: number) {
@@ -15,23 +17,30 @@ function aWeight(f: number) {
       )
   );
 }
-function coverage(p: Project, frequency: number) {
+function levelsAt(p: Project, frequency: number, points: Point[]) {
   if (frequency > 0) {
     const levels = predict(
       p.model,
       p.array,
       p.venue,
       frequency,
-      undefined,
+      points,
       undefined,
       p.calculation,
     );
-    return transfer(levels, [levels.buffer]);
+    return levels;
   }
   if (p.calculation.excitation === 'maxSpl') {
     // Program spectrum is already in Vmax(f): plain power sum, optional A-weighting only.
-    const levels = predictBroadband(p.model, p.array, p.venue, undefined, p.calculation, frequency === -1);
-    return transfer(levels, [levels.buffer]);
+    const levels = predictBroadband(
+      p.model,
+      p.array,
+      p.venue,
+      points,
+      p.calculation,
+      frequency === -1,
+    );
+    return levels;
   }
   let sums: Float64Array<ArrayBuffer> | undefined;
   // Broadband = power sum of the per-band levels (optionally weighted).
@@ -40,7 +49,7 @@ function coverage(p: Project, frequency: number) {
     p.array,
     p.venue,
     p.model.bands.map((b) => b.freqHz),
-    undefined,
+    points,
     undefined,
     p.calculation,
   );
@@ -56,7 +65,67 @@ function coverage(p: Project, frequency: number) {
       sums[i] += 10 ** ((levels[i] + weight) / 10);
   }
   const result = sums!.map((v) => 10 * Math.log10(v));
-  return transfer(result, [result.buffer]);
+  return result;
 }
+export interface SideField {
+  left: number;
+  right: number;
+  top: number;
+  columns: number;
+  rows: number;
+  values: Float64Array;
+}
+export function coverage(p: Project, frequency: number) {
+  const started = performance.now();
+  const audience = listeners(p.venue);
+  const levels = levelsAt(p, frequency, audience);
+  const summary = summarizeAudience(levels, audience);
+  const rig = geometry(p.model, p.array);
+  const left = Math.min(
+    p.array.positionX - p.model.depthM,
+    ...p.venue.audience.map((s) => s.startX),
+  );
+  const right = Math.max(
+    p.array.positionX + 1,
+    ...p.venue.audience.map((s) => s.endX),
+  );
+  const top =
+    1 +
+    Math.max(
+      (right - left) * 0.35,
+      ...rig.boxes.flatMap((b) => [
+        b.top.y,
+        b.rearTop.y,
+        b.bottom.y,
+        b.rearBottom.y,
+      ]),
+      ...p.venue.audience.map(
+        (s) => Math.max(s.startY, s.endY) + p.venue.listenerHeightM,
+      ),
+    );
+  const columns = frequency > 0 ? 96 : 48;
+  const rows = Math.max(
+    12,
+    Math.min(48, Math.ceil((columns * top) / (right - left))),
+  );
+  const values = new Float64Array(rows * columns);
+  // Small batches bound the point × source working set of the acoustic engine.
+  for (let row = 0; row < rows; row += 4) {
+    const points = Array.from(
+      { length: columns * Math.min(4, rows - row) },
+      (_, i) => ({
+        x: left + (((i % columns) + 0.5) * (right - left)) / columns,
+        y: top * (1 - (row + Math.floor(i / columns) + 0.5) / rows),
+      }),
+    );
+    values.set(levelsAt(p, frequency, points), row * columns);
+  }
+  const field: SideField = { left, right, top, columns, rows, values };
+  return transfer(
+    { levels, field, summary, elapsedMs: performance.now() - started },
+    [levels.buffer, values.buffer],
+  );
+}
+export type CoverageResult = ReturnType<typeof coverage>;
 export type CoverageWorker = { coverage: typeof coverage };
 expose({ coverage });
