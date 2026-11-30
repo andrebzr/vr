@@ -2,6 +2,8 @@
 
 ## Não lançado
 
+- Resultados compara a banda selecionada com a banda larga e permite selecionar ouvintes e exportar os pontos em CSV. O relatório inclui projeto, montagem, níveis RMS e pico e validação de referência no PDF.
+
 - Sistema exibe cartões por modelo. Array reúne a edição por caixa, a massa acumulada e os dados de suspensão. Projeto guarda local e data no arquivo e permite reabrir os projetos recentes.
 
 - Mapas permite alternar entre SPL RMS e SPL pico, com fator de crista ajustável (6 dB por padrão). O painel Array apresenta os dois níveis máximos de banda larga em campo distante referidos a 1 m.

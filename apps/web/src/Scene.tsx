@@ -12,6 +12,8 @@ export function Scene({
   range = 30,
   selected = null,
   onSelect,
+  listenerIndex,
+  onListener,
 }: {
   project: Project;
   perspective: boolean;
@@ -19,11 +21,14 @@ export function Scene({
   field?: SideField;
   upper?: number;
   range?: number;
+  listenerIndex?: number;
+  onListener?: (index: number) => void;
   /** Index of the highlighted box (shared with the splay table). */
   selected?: number | null;
   onSelect?: (index: number | null) => void;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const listenerPixels = useRef<(readonly [number, number])[]>([]);
   // Screen polygons of the boxes in the side view, for click hit-testing.
   const shapes = useRef<(readonly [number, number])[][]>([]);
   useEffect(() => {
@@ -192,12 +197,19 @@ export function Scene({
       }
       if (!perspective && levels) {
         const points = listeners(venue);
+        if (onListener)
+          listenerPixels.current = points.map((p) => xy(p.x, p.y));
         points.forEach((p, i) => {
           const level = levels[i];
           if (!Number.isFinite(level)) return;
-          ctx.fillStyle = color('--text');
+          ctx.fillStyle = color(i === listenerIndex ? '--accent' : '--text');
           ctx.beginPath();
-          ctx.arc(...xy(p.x, p.y), 2.5, 0, Math.PI * 2);
+          ctx.arc(
+            ...xy(p.x, p.y),
+            i === listenerIndex ? 6 : 2.5,
+            0,
+            Math.PI * 2,
+          );
           ctx.fill();
         });
       }
@@ -321,12 +333,35 @@ export function Scene({
       observer.disconnect();
       window.removeEventListener('beforeprint', draw);
     };
-  }, [project, perspective, levels, selected, field, upper, range]);
+  }, [
+    project,
+    perspective,
+    levels,
+    selected,
+    field,
+    upper,
+    range,
+    listenerIndex,
+    onListener,
+  ]);
   const pick = (event: MouseEvent<HTMLCanvasElement>) => {
-    if (!onSelect || perspective) return;
+    if ((!onSelect && !onListener) || perspective) return;
     const rect = event.currentTarget.getBoundingClientRect();
     const x = event.clientX - rect.left,
       y = event.clientY - rect.top;
+    if (onListener && levels && listenerPixels.current.length) {
+      let nearest = 0,
+        distance = Infinity;
+      listenerPixels.current.forEach(([px, py], index) => {
+        const d = Math.hypot(px - x, py - y);
+        if (d < distance) {
+          distance = d;
+          nearest = index;
+        }
+      });
+      onListener(nearest);
+      return;
+    }
     // Ray casting point-in-polygon on the drawn box outlines.
     const inside = (poly: (readonly [number, number])[]) => {
       let hit = false;
@@ -339,13 +374,17 @@ export function Scene({
       return hit;
     };
     const index = shapes.current.findIndex(inside);
-    onSelect(index >= 0 ? index : null);
+    onSelect?.(index >= 0 ? index : null);
   };
   return (
     <canvas
       ref={ref}
       onClick={pick}
-      style={onSelect && !perspective ? { cursor: 'pointer' } : undefined}
+      style={
+        (onSelect || onListener) && !perspective
+          ? { cursor: 'pointer' }
+          : undefined
+      }
       aria-label={
         perspective ? 'Perspectiva dos arrays' : 'Vista lateral da plateia'
       }

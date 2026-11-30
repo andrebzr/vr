@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "pnpm --filter @lap/web dev",
     "test": "vitest run",
+    "test:report": "node --test apps/web/report-flow.mjs",
     "lint": "eslint .",
     "build": "tsc --noEmit && pnpm --filter @lap/web build",
     "tauri": "pnpm --filter @lap/desktop exec tauri"
@@ -17,6 +18,7 @@
     "@types/react-dom": "^18.3.0",
     "eslint": "^9.0.0",
     "happy-dom": "^20.14.6",
+    "playwright-core": "1.65.1",
     "prettier": "^3.5.0",
     "typescript": "~5.8.3",
     "typescript-eslint": "^8.32.0",

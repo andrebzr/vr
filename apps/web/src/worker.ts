@@ -128,5 +128,10 @@ export function coverage(p: Project, frequency: number) {
   );
 }
 export type CoverageResult = ReturnType<typeof coverage>;
-export type CoverageWorker = { coverage: typeof coverage };
-expose({ coverage });
+function audienceLevels(p: Project, frequency: number) {
+  const levels = levelsAt(p, frequency, listeners(p.venue));
+  return transfer(levels, [levels.buffer]);
+}
+const api = { coverage, audienceLevels };
+export type CoverageWorker = typeof api;
+expose(api);

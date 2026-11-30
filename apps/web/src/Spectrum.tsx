@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
+import { LevelPlot } from './DistancePlot';
 import type { Project } from '@lap/db';
 import { listeners } from '@lap/core/geometry';
 
@@ -6,17 +7,22 @@ export function Spectrum({
   project,
   offsetDb,
   metricLabel,
+  index,
+  onSelect,
 }: {
   project: Project;
   offsetDb: number;
   metricLabel: string;
+  index: number;
+  onSelect: (index: number) => void;
 }) {
   const points = listeners(project.venue),
-    [index, setIndex] = useState(0),
     [values, setValues] = useState<number[]>([]),
     [error, setError] = useState('');
   const at = Math.min(index, points.length - 1);
   useEffect(() => {
+    setValues([]);
+    setError('');
     const worker = new Worker(
       new URL('./spectrum.worker.ts', import.meta.url),
       { type: 'module' },
@@ -29,59 +35,34 @@ export function Spectrum({
     worker.postMessage({ project, index: at });
     return () => worker.terminate();
   }, [project, at]);
-  const min = Math.min(...values),
-    max = Math.max(...values);
+  const x = useMemo(
+    () => project.model.bands.map((b) => b.freqHz),
+    [project.model],
+  );
+  const levels = useMemo(
+    () => values.map((v) => v + offsetDb),
+    [values, offsetDb],
+  );
   return (
-    <details>
-      <summary>Resposta de frequência no ponto de escuta</summary>
+    <div>
       <label className="field">
-        Distância ao longo da plateia · {points[at].distance.toFixed(2)} m
+        Distância ao longo da plateia ·{' '}
+        {points[at].distance.toLocaleString('pt-BR', {
+          maximumFractionDigits: 2,
+        })}{' '}
+        m
         <input
           type="range"
           value={at}
           min={0}
           max={points.length - 1}
-          onChange={(e) => setIndex(Number(e.target.value))}
+          onChange={(e) => onSelect(Number(e.target.value))}
         />
       </label>
       {error && <p>{error}</p>}
       {values.length > 0 && (
-        <>
-          <svg
-            className="plot"
-            viewBox="0 0 640 140"
-            preserveAspectRatio="none"
-            aria-label="Resposta de frequência"
-          >
-            <polyline
-              fill="none"
-              stroke="var(--accent)"
-              strokeWidth="2"
-              points={values
-                .map(
-                  (v, i) =>
-                    5 +
-                    (630 * i) / Math.max(1, values.length - 1) +
-                    ',' +
-                    (125 - (110 * (v - min)) / Math.max(1, max - min)),
-                )
-                .join(' ')}
-            />
-          </svg>
-          <small>
-            {project.model.bands[0].freqHz}–{project.model.bands.at(-1)?.freqHz}{' '}
-            Hz ·{' '}
-            {(min + offsetDb).toLocaleString('pt-BR', {
-              maximumFractionDigits: 1,
-            })}{' '}
-            a{' '}
-            {(max + offsetDb).toLocaleString('pt-BR', {
-              maximumFractionDigits: 1,
-            })}{' '}
-            dB ({metricLabel})
-          </small>
-        </>
+        <LevelPlot spectrum x={x} levels={levels} metricLabel={metricLabel} />
       )}
-    </details>
+    </div>
   );
 }

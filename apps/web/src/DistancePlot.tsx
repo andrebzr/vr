@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useMemo } from 'react';
 import uPlot from 'uplot';
 import 'uplot/dist/uPlot.min.css';
 import { listeners } from '@lap/core/geometry';
@@ -7,16 +7,41 @@ export function DistancePlot({
   venue,
   levels,
   metricLabel,
+  comparison,
 }: {
   venue: Venue;
   levels: Float64Array;
   metricLabel: string;
+  comparison?: { levels: Float64Array; primary: string; secondary: string };
+}) {
+  const x = useMemo(() => listeners(venue).map((p) => p.distance), [venue]);
+  return (
+    <LevelPlot
+      x={x}
+      levels={levels}
+      metricLabel={metricLabel}
+      comparison={comparison}
+    />
+  );
+}
+
+export function LevelPlot({
+  x,
+  levels,
+  metricLabel,
+  comparison,
+  spectrum = false,
+}: {
+  x: number[];
+  levels: Float64Array | number[];
+  metricLabel: string;
+  spectrum?: boolean;
+  comparison?: { levels: Float64Array; primary: string; secondary: string };
 }) {
   const target = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const element = target.current;
     if (!element) return;
-    const points = listeners(venue);
     const theme = getComputedStyle(element);
     const ink = theme.getPropertyValue('--text-dim').trim();
     const rule = theme.getPropertyValue('--border').trim();
@@ -31,17 +56,37 @@ export function DistancePlot({
         width: Math.max(200, element.clientWidth),
         height: element.clientHeight || 185,
         legend: { show: false },
-        scales: { x: { time: false } },
+        scales: { x: { time: false, distr: spectrum ? 3 : 1, log: 2 } },
         series: [
-          { label: 'Distância' },
-          { label: metricLabel, stroke: accent, width: 2 },
+          { label: spectrum ? 'Frequência' : 'Distância' },
+          {
+            label: comparison?.primary ?? metricLabel,
+            stroke: accent,
+            width: 2,
+          },
+          ...(comparison
+            ? [
+                {
+                  label: comparison.secondary,
+                  stroke: theme.getPropertyValue('--warn').trim(),
+                  width: 2,
+                },
+              ]
+            : []),
         ],
         axes: [
-          { ...axis, label: 'Distância na plateia (m)' },
+          {
+            ...axis,
+            label: spectrum ? 'Frequência (Hz)' : 'Distância na plateia (m)',
+          },
           { ...axis, label: metricLabel + ' (dB)', size: 55 },
         ],
       },
-      [points.map((p) => p.distance), Array.from(levels)],
+      [
+        x,
+        Array.from(levels),
+        ...(comparison ? [Array.from(comparison.levels)] : []),
+      ],
       element,
     );
     const resize = new ResizeObserver(() =>
@@ -55,6 +100,11 @@ export function DistancePlot({
       resize.disconnect();
       plot.destroy();
     };
-  }, [levels, venue, metricLabel]);
-  return <div aria-label="SPL por distância" ref={target} />;
+  }, [levels, x, metricLabel, comparison, spectrum]);
+  return (
+    <div
+      aria-label={spectrum ? 'Resposta de frequência' : 'SPL por distância'}
+      ref={target}
+    />
+  );
 }

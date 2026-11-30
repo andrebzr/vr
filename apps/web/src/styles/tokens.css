@@ -1,5 +1,9 @@
 :root {
   color-scheme: dark;
+  --report-paper: #fff;
+  --report-ink: #172736;
+  --report-accent: #00769c;
+  --report-rule: #ced8de;
   --bg: #080d13;
   --panel: #10161d;
   --panel-header: #0e243e;

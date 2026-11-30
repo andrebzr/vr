@@ -13,7 +13,7 @@ self.onmessage = ({ data }: { data: { project: Project; index: number } }) => {
           p.venue,
           b.freqHz,
           [point],
-          8,
+          undefined,
           p.calculation,
         )[0],
     ),

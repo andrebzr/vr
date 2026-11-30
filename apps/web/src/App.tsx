@@ -1,7 +1,6 @@
 import {
   Activity,
   AudioLines,
-  AudioWaveform,
   Box,
   Boxes,
   Building2,
@@ -43,7 +42,7 @@ import { Report } from './Report';
 import { Scene } from './Scene';
 import { ModelForm } from './ModelForm';
 import { legacyVr210Id } from './vr210full';
-import { Spectrum } from './Spectrum';
+import { Results, frequencyName } from './Results';
 import { Optimize } from './Optimize';
 import { SplayTable } from './SplayTable';
 import { Validation } from './Validation';
@@ -949,7 +948,11 @@ export function App() {
                 <p>{project.name}</p>
               </div>
               {page === 'report' && (
-                <button className="primary" onClick={() => window.print()}>
+                <button
+                  className="primary"
+                  disabled={!rmsPrediction}
+                  onClick={() => window.print()}
+                >
                   <FileText size={16} />
                   Imprimir / PDF
                 </button>
@@ -1131,25 +1134,15 @@ export function App() {
               />
             )}
             {page === 'results' && (
-              <div className="detail-grid">
-                {bandPanel}
-                <Panel title="SPL × distância" icon={Activity}>
-                  {min !== undefined && max !== undefined && (
-                    <p>
-                      {levelLabel(min)} a {levelLabel(max)} dB ({metricLabel}) ·
-                      variação de {levelLabel(max - min)} dB
-                    </p>
-                  )}
-                  {plot}
-                </Panel>
-                <Panel title="Espectro" icon={AudioWaveform}>
-                  <Spectrum
-                    project={project}
-                    offsetDb={offsetDb}
-                    metricLabel={metricLabel}
-                  />
-                </Panel>
-              </div>
+              <Results
+                project={project}
+                levels={levels}
+                frequency={frequency}
+                metricLabel={metricLabel}
+                offsetDb={offsetDb}
+                controls={bandPanel}
+                error={predictionError}
+              />
             )}
           </>
         )}
@@ -1159,6 +1152,10 @@ export function App() {
           project={project}
           levels={rmsPrediction?.levels}
           models={models}
+          summary={rmsPrediction?.summary}
+          frequency={frequencyName(frequency)}
+          crestFactorDb={crestFactorDb}
+          error={predictionError}
         />
       </div>
     </>
