@@ -1,0 +1,22 @@
+{
+  "name": "vr-audio-predict-video",
+  "private": true,
+  "type": "module",
+  "description": "Vídeo de apresentação do VR Audio Predict (Remotion). Fora do workspace pnpm.",
+  "scripts": {
+    "data": "cd ../.. && node node_modules/.pnpm/vite-node@3.2.4_@types+node@22.20.7_jiti@2.7.0_lightningcss@1.33.0_supports-color@7.2.0/node_modules/vite-node/vite-node.mjs docs/video/scripts/gen-data.ts",
+    "studio": "remotion studio src/index.ts",
+    "preview": "remotion render src/index.ts Apresentacao out/previa-5s.mp4 --frames=700-849 --browser-executable=/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell",
+    "render": "remotion render src/index.ts Apresentacao apresentacao.mp4 --codec=h264 --crf=18 --browser-executable=/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.543",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "remotion": "4.0.543"
+  },
+  "devDependencies": {
+    "@types/react": "18.3.12",
+    "typescript": "5.8.3"
+  }
+}
