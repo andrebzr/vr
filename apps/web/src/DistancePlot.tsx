@@ -6,9 +6,11 @@ import type { Venue } from '@lap/core';
 export function DistancePlot({
   venue,
   levels,
+  metricLabel,
 }: {
   venue: Venue;
   levels: Float64Array;
+  metricLabel: string;
 }) {
   const target = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -32,11 +34,11 @@ export function DistancePlot({
         scales: { x: { time: false } },
         series: [
           { label: 'Distância' },
-          { label: 'SPL', stroke: accent, width: 2 },
+          { label: metricLabel, stroke: accent, width: 2 },
         ],
         axes: [
           { ...axis, label: 'Distância na plateia (m)' },
-          { ...axis, label: 'SPL (dB)', size: 55 },
+          { ...axis, label: metricLabel + ' (dB)', size: 55 },
         ],
       },
       [points.map((p) => p.distance), Array.from(levels)],
@@ -53,6 +55,6 @@ export function DistancePlot({
       resize.disconnect();
       plot.destroy();
     };
-  }, [levels, venue]);
+  }, [levels, venue, metricLabel]);
   return <div aria-label="SPL por distância" ref={target} />;
 }

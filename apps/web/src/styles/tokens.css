@@ -16,6 +16,9 @@
   --warn: #f5b041;
   --bad: #ef4444;
   --radius: 6px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --netlify-badge-clearance: 176px;
   --scene-bg: #09131d;
   --scene-guide: #152330;
   --scene-floor: #102d40;

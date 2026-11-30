@@ -2,7 +2,15 @@ import { useEffect, useState } from 'react';
 import type { Project } from '@lap/db';
 import { listeners } from '@lap/core/geometry';
 
-export function Spectrum({ project }: { project: Project }) {
+export function Spectrum({
+  project,
+  offsetDb,
+  metricLabel,
+}: {
+  project: Project;
+  offsetDb: number;
+  metricLabel: string;
+}) {
   const points = listeners(project.venue),
     [index, setIndex] = useState(0),
     [values, setValues] = useState<number[]>([]),
@@ -62,7 +70,15 @@ export function Spectrum({ project }: { project: Project }) {
           </svg>
           <small>
             {project.model.bands[0].freqHz}–{project.model.bands.at(-1)?.freqHz}{' '}
-            Hz · {min.toFixed(1)} a {max.toFixed(1)} dB SPL
+            Hz ·{' '}
+            {(min + offsetDb).toLocaleString('pt-BR', {
+              maximumFractionDigits: 1,
+            })}{' '}
+            a{' '}
+            {(max + offsetDb).toLocaleString('pt-BR', {
+              maximumFractionDigits: 1,
+            })}{' '}
+            dB ({metricLabel})
           </small>
         </>
       )}

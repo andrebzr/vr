@@ -28,7 +28,8 @@ import { wrap, releaseProxy } from 'comlink';
 import type { CoverageResult, CoverageWorker } from './worker';
 import { DistancePlot } from './DistancePlot';
 import { useProject } from './projectStore';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { displayCoverage, splPeakDb } from './splMetric';
 import { db, projectSchema, type Project, type ModelDraft } from '@lap/db';
 import {
   formatMeters,
@@ -89,14 +90,30 @@ function download(name: string, value: unknown) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 export function App() {
-  const { project, setProject, frequency, setFrequency, metric } = useProject();
+  const {
+    project,
+    setProject,
+    frequency,
+    setFrequency,
+    metric,
+    setMetric,
+    crestFactorDb,
+    setCrestFactorDb,
+  } = useProject();
+  const metricLabel = metric === 'peak' ? 'SPL pico' : 'SPL RMS';
+  const offsetDb = metric === 'peak' ? crestFactorDb : 0;
   const [perspective, setPerspective] = useState(false);
   const [range, setRange] = useState(30);
-  const [prediction, setPrediction] = useState<CoverageResult>(),
+  const [rmsPrediction, setPrediction] = useState<CoverageResult>(),
     [notice, message] = useState(''),
     [projects, setProjects] = useState<Project[]>([]),
     [models, setModels] = useState<SpeakerModel[]>([]);
   const [page, setPage] = useState<Page>('maps');
+  const prediction = useMemo(
+    () => rmsPrediction && displayCoverage(rmsPrediction, offsetDb),
+    [rmsPrediction, offsetDb],
+  );
+  const referenceRmsDb = prediction?.referenceRmsDb;
   const [initialReference, setInitialReference] = useState(false);
   const [storedDraft, setStoredDraft] = useState<ModelDraft>();
   const [predictionError, setPredictionError] = useState('');
@@ -491,10 +508,24 @@ export function App() {
   );
   const bandPanel = (
     <Panel title="Frequência / Métrica" icon={AudioLines}>
-      <div className="data-row">
-        <span>Métrica</span>
-        <strong>{{ spl: 'SPL (dB)' }[metric]}</strong>
-      </div>
+      <label className="field">
+        Métrica
+        <select
+          value={metric}
+          onChange={(e) =>
+            setMetric(e.target.value === 'peak' ? 'peak' : 'rms')
+          }
+        >
+          <option value="rms">SPL RMS</option>
+          <option value="peak">SPL pico</option>
+        </select>
+      </label>
+      <Field
+        label="Fator de crista (dB)"
+        min={0}
+        value={crestFactorDb}
+        onChange={setCrestFactorDb}
+      />
       <label className="field">
         Frequência
         <select
@@ -524,6 +555,31 @@ export function App() {
   const arrayPanel = (
     <Panel title="Array" icon={Boxes}>
       {boxCountField}
+      <section className="reference-levels" aria-label="Referência a 1 m">
+        <h3>Referência a 1 m</h3>
+        <small>
+          Máximo por array no eixo do frame · campo distante · banda larga
+        </small>
+        {referenceRmsDb != null ? (
+          <dl>
+            <div>
+              <dt>SPL RMS</dt>
+              <dd>{levelLabel(referenceRmsDb)} dB</dd>
+            </div>
+            <div>
+              <dt>SPL pico</dt>
+              <dd>{levelLabel(splPeakDb(referenceRmsDb, crestFactorDb))} dB</dd>
+            </div>
+          </dl>
+        ) : (
+          <small>
+            {!model.maxInputVoltageDbV
+              ? 'Faltam as tensões máximas por banda.'
+              : predictionError ||
+                (prediction ? 'Referência indisponível.' : 'Calculando…')}
+          </small>
+        )}
+      </section>
       {page === 'array' && mountingField}
       {ground ? (
         <>
@@ -627,7 +683,7 @@ export function App() {
     </Panel>
   );
   const plot = levels ? (
-    <DistancePlot venue={venue} levels={levels} />
+    <DistancePlot venue={venue} levels={levels} metricLabel={metricLabel} />
   ) : (
     <p role="status">{predictionError || 'Calculando…'}</p>
   );
@@ -697,7 +753,9 @@ export function App() {
                 <Clock3 size={22} />
               )}
               <div>
-                <strong>{predictionState}</strong>
+                <strong>
+                  {predictionState} · {metricLabel}
+                </strong>
                 <small>
                   {model.model} ·{' '}
                   {frequency > 0
@@ -810,7 +868,7 @@ export function App() {
                     className="spl-legend"
                     aria-label="Legenda do mapa de SPL"
                   >
-                    <strong>SPL (dB)</strong>
+                    <strong>{metricLabel} (dB)</strong>
                     {max === undefined ? (
                       <small>{predictionError || 'Calculando…'}</small>
                     ) : (
@@ -996,14 +1054,18 @@ export function App() {
                 <Panel title="SPL × distância" icon={Activity}>
                   {min !== undefined && max !== undefined && (
                     <p>
-                      {levelLabel(min)} a {levelLabel(max)} dB SPL · variação de{' '}
-                      {levelLabel(max - min)} dB
+                      {levelLabel(min)} a {levelLabel(max)} dB ({metricLabel}) ·
+                      variação de {levelLabel(max - min)} dB
                     </p>
                   )}
                   {plot}
                 </Panel>
                 <Panel title="Espectro" icon={AudioWaveform}>
-                  <Spectrum project={project} />
+                  <Spectrum
+                    project={project}
+                    offsetDb={offsetDb}
+                    metricLabel={metricLabel}
+                  />
                 </Panel>
               </div>
             )}
@@ -1011,7 +1073,11 @@ export function App() {
         )}
       </AppShell>
       <div className="report-copy" data-preview={page === 'report'}>
-        <Report project={project} levels={levels} models={models} />
+        <Report
+          project={project}
+          levels={rmsPrediction?.levels}
+          models={models}
+        />
       </div>
     </>
   );

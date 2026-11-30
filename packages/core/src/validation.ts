@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { exact24thOctave, predictFarField, predictTone, powerSum, ENGINE_VERSION } from './acoustics';
+import { arrayReferenceRmsDb, exact24thOctave, predictFarField, predictTone, ENGINE_VERSION } from './acoustics';
 import type { ArrayConfig, CalculationOptions, SpeakerModel, Venue } from './types';
 
 /**
@@ -183,10 +183,9 @@ export function runEaseCase(model: SpeakerModel, c: EaseCase): ValidationCaseRes
   if (c.maxSplDb) perBand(c.maxSplDb, max, 'SPL máximo');
   let headline = checks.find((k) => k.label.endsWith(' 1000 Hz'));
   if (c.broadbandSumDb !== undefined) {
-    const freqs = (model.onAxisResponse ?? model.maxInputVoltageDbV ?? []).map((r) => r.freqHz);
-    if (!freqs.length) throw new Error('O modelo não tem bandas de 1/24 de oitava.');
-    const bands = freqs.map((f) => referredTo1m(model, config, f, [0], max)[0]);
-    headline = check('SPL máximo banda larga', c.broadbandSumDb, powerSum(bands), toleranceFor(c, 0), 'dB');
+    const rmsDb = arrayReferenceRmsDb(model, config);
+    if (rmsDb === null) throw new Error('O modelo não tem a tensão máxima de entrada por banda.');
+    headline = check('SPL máximo banda larga', c.broadbandSumDb, rmsDb, toleranceFor(c, 0), 'dB');
     checks.push(headline);
   }
   for (const [nominal, reference] of Object.entries(c.verticalPolarNormalized ?? {})) {

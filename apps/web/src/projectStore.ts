@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { defaultCrestFactorDb } from './splMetric';
 import type { Project } from '@lap/db';
 import { defaultCalculation } from '@lap/core/acoustics';
 import { generic } from '../../../packages/core/test/fixtures/generic';
@@ -30,7 +31,10 @@ const demo = (): Project => ({
 type PredictionState = {
   project: Project;
   frequency: number;
-  metric: 'spl';
+  metric: 'rms' | 'peak';
+  setMetric: (metric: 'rms' | 'peak') => void;
+  crestFactorDb: number;
+  setCrestFactorDb: (crestFactorDb: number) => void;
   setProject: (project: Project) => void;
   setFrequency: (frequency: number) => void;
 };
@@ -38,7 +42,10 @@ type PredictionState = {
 export const useProject = create<PredictionState>((set) => ({
   project: demo(),
   frequency: 1000,
-  metric: 'spl',
+  metric: 'rms',
+  setMetric: (metric) => set({ metric }),
+  crestFactorDb: defaultCrestFactorDb,
+  setCrestFactorDb: (crestFactorDb) => set({ crestFactorDb }),
   setProject: (project) => set({ project }),
   setFrequency: (frequency) => set({ frequency }),
 }));

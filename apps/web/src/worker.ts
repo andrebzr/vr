@@ -1,5 +1,5 @@
 import { expose, transfer } from 'comlink';
-import { predict, predictBands, predictBroadband } from '@lap/core/acoustics';
+import { arrayReferenceRmsDb, predict, predictBands, predictBroadband } from '@lap/core/acoustics';
 import { geometry, listeners, type Point } from '@lap/core/geometry';
 import { summarizeAudience } from './predictionSummary';
 import type { Project } from '@lap/db';
@@ -121,8 +121,9 @@ export function coverage(p: Project, frequency: number) {
     values.set(levelsAt(p, frequency, points), row * columns);
   }
   const field: SideField = { left, right, top, columns, rows, values };
+  const referenceRmsDb = arrayReferenceRmsDb(p.model, p.array);
   return transfer(
-    { levels, field, summary, elapsedMs: performance.now() - started },
+    { levels, field, summary, referenceRmsDb, elapsedMs: performance.now() - started },
     [levels.buffer, values.buffer],
   );
 }

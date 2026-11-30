@@ -290,6 +290,17 @@ export function predictFarField(
     return 10 * Math.log10(Math.max(1e-30, real * real + imag * imag));
   });
 }
+/** Broadband RMS at maximum drive on the frame axis, in the GLL far-field 1 m convention. */
+export function arrayReferenceRmsDb(model: SpeakerModel, config: ArrayConfig): number | null {
+  if (!model.maxInputVoltageDbV) return null;
+  const drive: CalculationOptions = { ...defaultCalculation, excitation: 'maxSpl', sourceMode: 'ease' };
+  const axis = [config.bumperTiltDeg];
+  const levels = model.maxInputVoltageDbV.map(({ freqHz }) =>
+    predictFarField(model, config, exact24thOctave(freqHz), axis, drive)[0],
+  );
+  return powerSum(levels);
+}
+
 /**
  * Broadband level: power sum of the model's 1/3-octave bands. In max-SPL mode the program
  * spectrum is already in Vmax(f), so no spectral tilt is added; only optional A-weighting.

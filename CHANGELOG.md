@@ -2,6 +2,8 @@
 
 ## Não lançado
 
+- Mapas permite alternar entre SPL RMS e SPL pico, com fator de crista ajustável (6 dB por padrão). O painel Array apresenta os dois níveis máximos de banda larga em campo distante referidos a 1 m.
+
 - A vista lateral exibe o campo de SPL calculado no Worker. A barra de status resume os níveis na plateia e a profundidade coberta a −6 dB.
 
 - Mapas reúne os controles de montagem, quantidade, trava do bumper, otimização e edição das zonas de splay nas colunas laterais.

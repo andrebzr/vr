@@ -396,6 +396,46 @@
   padding: 8px 12px;
   background: var(--panel);
 }
+@media (min-width: 1001px) {
+  .status-strip {
+    padding-inline-end: var(--netlify-badge-clearance);
+    grid-template-columns: minmax(184px, 16%) minmax(0, 1fr);
+  }
+  .kpi-list .metric-card {
+    padding-inline: var(--space-2);
+    gap: var(--space-2);
+  }
+}
+@media (max-width: 1000px) {
+  .status-strip {
+    padding-block-end: 56px;
+  }
+}
+.reference-levels {
+  margin-block: var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--kpi);
+}
+.reference-levels h3 {
+  font-size: 13px;
+}
+.reference-levels small,
+.reference-levels dt {
+  display: block;
+  color: var(--text-dim);
+  font-size: 11px;
+}
+.reference-levels dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+.reference-levels dd {
+  font: 550 14px var(--font-mono);
+}
 .prediction-state {
   display: flex;
   align-items: center;

@@ -84,3 +84,5 @@ A interface web e o desktop compartilham os componentes de React e os tokens de 
 - **Controles de Mapas (2A).** As duas colunas editam o mesmo array no Zustand e passam pela mesma trava do bumper. Frequência e métrica pertencem à sessão de visualização. O projeto salvo mantém seu formato.
 
 A escala lateral usa o SPL máximo na plateia como teto, com faixa inicial de 30 dB. A profundidade coberta soma as projeções horizontais dos intervalos acima de máximo − 6 dB, interpolando o cruzamento do limiar em dB e excluindo lacunas entre segmentos. O SPL médio é a média aritmética espacial dos níveis em dB.
+
+Em 29/11/2026, adotamos para o quadro de referência a convenção dos casos do EASE GLL Viewer da VR210FULL. O nível RMS de banda larga no eixo do frame usa a tensão máxima de cada banda de 1/24 de oitava. O motor soma coerentemente as caixas em campo distante e soma a potência das bandas. A referência independe da plateia e da frequência do mapa. O pico estimado acrescenta ao RMS o fator de crista escolhido pelo usuário, inicialmente 6 dB.
