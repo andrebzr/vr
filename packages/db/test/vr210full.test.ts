@@ -75,12 +75,16 @@ describe('VR210FULL da biblioteca', () => {
     const project = await db.saveProject({
       id: '0a24218e-507b-4fdf-b805-4e54f44cd49e',
       name: 'VR210FULL',
+      location: 'Auditório',
+      date: '2026-11-30',
       venue,
       array,
       model,
     });
     const restored = projectSchema.parse(await db.projects.get(project.id));
     expect(restored.model).toEqual(model);
+    expect(restored).toMatchObject({ location: 'Auditório', date: '2026-11-30', lastUsedAt: expect.any(Number) });
+    expect(projectSchema.safeParse({ ...restored, date: undefined, location: undefined, lastUsedAt: undefined }).success).toBe(true);
   });
   test('posiciona os oito centros a partir do pivô do Main Frame', () => {
     const { boxes, weight } = geometry(model, array);

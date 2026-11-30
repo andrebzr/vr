@@ -1,5 +1,7 @@
 # Decisões de interface
 
+Os campos de local e data do projeto são opcionais para permitir abrir arquivos antigos. Os recentes ficam no IndexedDB em ordem de abertura ou salvamento. Na tabela de Array, a massa acumulada soma as caixas na ordem das linhas e a massa total da montagem suspensa inclui o bumper.
+
 ## Estrutura visual do Audio Predict
 
 A interface web e o desktop compartilham os componentes de React e os tokens de `apps/web/src/styles/tokens.css`. Fontes e ícones acompanham o aplicativo para uso offline. As abas da primeira etapa dão acesso aos fluxos existentes. A vista L/R representa a implantação geométrica do sistema.

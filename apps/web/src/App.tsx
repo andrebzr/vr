@@ -38,7 +38,6 @@ import {
   FLOOR_CLEARANCE_M,
 } from '@lap/core/geometry';
 import { type CalculationOptions, type SpeakerModel } from '@lap/core';
-import { generic } from '../../../packages/core/test/fixtures/generic';
 import { Viewport } from './Viewport';
 import { Report } from './Report';
 import { Scene } from './Scene';
@@ -114,7 +113,7 @@ export function App() {
     [rmsPrediction, offsetDb],
   );
   const referenceRmsDb = prediction?.referenceRmsDb;
-  const [initialReference, setInitialReference] = useState(false);
+  const [editActiveModel, setEditActiveModel] = useState(false);
   const [storedDraft, setStoredDraft] = useState<ModelDraft>();
   const [predictionError, setPredictionError] = useState('');
   const [trimNotice, setTrimNotice] = useState<string | null>(null);
@@ -137,14 +136,17 @@ export function App() {
   const updateCalculation = (changes: Partial<CalculationOptions>) =>
     setProject({ ...project, calculation: { ...calculation, ...changes } });
   async function refresh() {
-    setProjects(await db.projects.toArray());
+    const saved = await db.projects.toArray();
+    setProjects(
+      saved.sort((a, b) => (b.lastUsedAt ?? 0) - (a.lastUsedAt ?? 0)),
+    );
     setModels(await db.speakerModels.toArray());
     setStoredDraft(await db.modelDrafts.get(legacyVr210Id));
   }
-  function openLibrary(reference: boolean) {
+  function openLibrary(editActive: boolean) {
     void run(async () => {
       await refresh();
-      setInitialReference(reference);
+      setEditActiveModel(editActive);
       setPage('system');
     });
   }
@@ -240,7 +242,7 @@ export function App() {
 
   function navigate(destination: Page) {
     if (destination === page) return;
-    if (destination === 'system') openLibrary(model.id === generic.id);
+    if (destination === 'system') openLibrary(false);
     else setPage(destination);
   }
   const levelLabel = (value?: number) =>
@@ -407,7 +409,7 @@ export function App() {
         <span>Subwoofer</span>
         <span className="pending">Em breve</span>
       </div>
-      <button className="wide-action" onClick={() => openLibrary(false)}>
+      <button className="wide-action" onClick={() => openLibrary(true)}>
         <Settings2 size={15} />
         Configurar caixa
       </button>
@@ -546,6 +548,7 @@ export function App() {
   );
   const splayTable = (
     <SplayTable
+      detailed={page === 'array'}
       project={project}
       selected={selectedBox}
       onSelect={setSelectedBox}
@@ -661,11 +664,37 @@ export function App() {
     </Panel>
   );
   const rigPanel = (
-    <Panel title="Suspensão" icon={Layers}>
+    <Panel title={page === 'array' ? 'Rigging' : 'Suspensão'} icon={Layers}>
       <div className="data-row">
         <span>Massa por array</span>
         <strong>{rig.weight.toLocaleString('pt-BR')} kg</strong>
       </div>
+      {page === 'array' && !ground && (
+        <>
+          <div className="data-row">
+            <span>Massa das caixas no bumper</span>
+            <strong>
+              {(model.weightKg * array.boxCount).toLocaleString('pt-BR')} kg
+            </strong>
+          </div>
+          <div className="data-row">
+            <span>Carga limite cadastrada</span>
+            <strong>
+              {model.bumper.maxLoadKg == null
+                ? 'A confirmar'
+                : model.bumper.maxLoadKg.toLocaleString('pt-BR') + ' kg'}
+            </strong>
+          </div>
+          <div className="field">
+            <span>Pontos de içamento · posição relativa à frente</span>
+            <strong>
+              {model.bumper.pickupOffsetsM
+                .map((m) => formatMeters(m) + ' m')
+                .join(' · ')}
+            </strong>
+          </div>
+        </>
+      )}
       <p className={ground || rig.withinLoad ? 'load-ok' : 'load-warning'}>
         {ground || rig.withinLoad ? (
           <CheckCircle2 size={15} />
@@ -929,7 +958,7 @@ export function App() {
             {page === 'system' && (
               <ModelForm
                 active={model}
-                initialReference={initialReference}
+                editActive={editActiveModel}
                 storedDraft={storedDraft}
                 models={models}
                 onRefresh={refresh}
@@ -953,6 +982,28 @@ export function App() {
                       }
                     />
                   </label>
+                  <label className="field">
+                    Local
+                    <input
+                      value={project.location ?? ''}
+                      onChange={(e) =>
+                        setProject({ ...project, location: e.target.value })
+                      }
+                    />
+                  </label>
+                  <label className="field">
+                    Data
+                    <input
+                      type="date"
+                      value={project.date ?? ''}
+                      onChange={(e) =>
+                        setProject({
+                          ...project,
+                          date: e.target.value || undefined,
+                        })
+                      }
+                    />
+                  </label>
                   <div className="tools project-tools">
                     <button
                       className="primary"
@@ -968,10 +1019,14 @@ export function App() {
                     </button>
                     <button
                       onClick={() =>
-                        download(project.name + '.lap.json', project)
+                        run(async () => {
+                          const saved = await db.saveProject(project);
+                          download(saved.name + '.lap.json', saved);
+                          await refresh();
+                        })
                       }
                     >
-                      Exportar projeto
+                      Salvar .lap.json
                     </button>
                     <label className="file">
                       Abrir arquivo
@@ -981,38 +1036,65 @@ export function App() {
                         onChange={(e) => {
                           const f = e.target.files?.[0];
                           if (f)
-                            void run(async () =>
-                              loadProject(
-                                projectSchema.parse(JSON.parse(await f.text())),
-                              ),
-                            );
+                            void run(async () => {
+                              const saved = await db.saveProject(
+                                JSON.parse(await f.text()),
+                              );
+                              loadProject(saved);
+                              await refresh();
+                            });
                           e.target.value = '';
                         }}
                       />
                     </label>
-                    <select
-                      aria-label="Projetos salvos"
-                      value=""
-                      onChange={(e) => {
-                        const p = projects.find((v) => v.id === e.target.value);
-                        if (p) loadProject(projectSchema.parse(p));
-                      }}
-                    >
-                      <option value="">Projetos salvos</option>
-                      {projects.map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.name}
-                        </option>
-                      ))}
-                    </select>
                   </div>
+                </Panel>
+                <Panel title="Projetos recentes" icon={Clock3}>
+                  {!projects.length && (
+                    <p className="hint">
+                      Os projetos abertos ou salvos aparecerão aqui.
+                    </p>
+                  )}
+                  <ul className="recent-projects">
+                    {projects.map((p) => (
+                      <li key={p.id}>
+                        <button
+                          onClick={() =>
+                            run(async () => {
+                              const stored = projectSchema.parse(
+                                await db.projects.get(p.id),
+                              );
+                              await db.projects.update(p.id, {
+                                lastUsedAt: Date.now(),
+                              });
+                              loadProject(stored);
+                              await refresh();
+                            })
+                          }
+                        >
+                          <span>
+                            <b>{p.name}</b>
+                            <small>
+                              {[
+                                p.location,
+                                p.date?.split('-').reverse().join('/'),
+                              ]
+                                .filter(Boolean)
+                                .join(' · ')}
+                            </small>
+                          </span>
+                          <ChevronRight size={16} />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
                 </Panel>
                 {venuePanel}
                 {climatePanel}
               </div>
             )}
             {page === 'array' && (
-              <div className="detail-grid">
+              <div className="detail-grid array-workspace">
                 <div className="panel-stack">
                   {arrayPanel}
                   {rigPanel}
@@ -1031,8 +1113,8 @@ export function App() {
                     </div>
                   </div>
                   <p className="hint">
-                    Clique numa linha ou numa caixa do desenho. Use ↑ ↓ ou a
-                    roda do mouse para mudar o ângulo.
+                    Selecione uma linha para identificar a caixa na vista
+                    lateral.
                   </p>
                 </Panel>
                 <div className="detail-block">

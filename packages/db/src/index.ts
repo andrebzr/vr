@@ -16,6 +16,9 @@ export const projectSchema = z
   .object({
     id: z.string().uuid(),
     name: z.string().trim().min(1),
+    location: z.string().optional(),
+    date: z.string().date().optional(),
+    lastUsedAt: z.number().nonnegative().optional(),
     venue: venueSchema,
     array: arrayConfigSchema,
     model: speakerModelSchema,
@@ -83,7 +86,7 @@ export class Library extends Dexie {
     );
   }
   async saveProject(input: unknown) {
-    const project = projectSchema.parse(input);
+    const project = { ...projectSchema.parse(input), lastUsedAt: Date.now() };
     await this.projects.put(project);
     return project;
   }

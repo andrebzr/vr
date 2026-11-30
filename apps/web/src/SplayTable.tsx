@@ -24,11 +24,13 @@ export function SplayTable({
   selected,
   onSelect,
   onChange,
+  detailed = false,
 }: {
   project: Project;
   selected: number | null;
   onSelect: (index: number | null) => void;
   onChange: (splayDeg: number[]) => void;
+  detailed?: boolean;
 }) {
   const { model, array, venue } = project;
   const zones = useMemo(() => coverageZones(model, array, venue), [model, array, venue]);
@@ -57,6 +59,7 @@ export function SplayTable({
           <th>#</th>
           <th>Ângulo</th>
           <th>Zona (m)</th>
+          {detailed && <th title="Soma das massas das caixas da primeira até esta linha">Massa acumulada (kg)</th>}
         </tr>
       </thead>
       <tbody ref={body}>
@@ -74,8 +77,14 @@ export function SplayTable({
               <td>
                 {angle === null ? (
                   <span className="splay-fixed" title="Inclinação do bumper">
-                    {array.bumperTiltDeg.toLocaleString('pt-BR')}° (bumper)
+                    {array.bumperTiltDeg.toLocaleString('pt-BR')}° ({array.mounting === 'ground' ? 'base' : 'bumper'})
                   </span>
+                ) : detailed ? (
+                  <select aria-label={`Ângulo entre as caixas ${i} e ${i + 1}`} value={angle}
+                    onClick={e => e.stopPropagation()} onFocus={() => onSelect(i)}
+                    onChange={e => onChange(array.splayDeg.map((v, j) => j === junction ? Number(e.target.value) : v))}>
+                    {model.allowedSplayDeg.map(a => <option key={a} value={a}>{a}°</option>)}
+                  </select>
                 ) : (
                   <span
                     role="spinbutton"
@@ -99,6 +108,7 @@ export function SplayTable({
               <td className={zone ? undefined : 'warn'}>
                 {zone ? `${formatMeters(zone.fromM)}–${formatMeters(zone.toM)}` : 'fora da plateia'}
               </td>
+              {detailed && <td>{((i + 1) * model.weightKg).toLocaleString('pt-BR')}</td>}
             </tr>
           );
         })}
